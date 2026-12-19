@@ -149,12 +149,21 @@ export function PowerBar({ round, drawn, myTurn }: { round: RoundView; drawn: nu
   const use = (k: PowerKey) => { const sh = SHEETS[k]; if (usable[k] && sh) openSheet(sh); };
   return (
     <div class="power-bar" aria-label={t('powerupsThisRound')}>
-      {keys.map((k) => (k === 'peek'
-        ? <div key={k} class="power-chip on"><Icon name="eye" /><span><b>{name(k)}</b><small>{t('peekOn')}</small></span></div>
-        : <button key={k} type="button" class={'power-chip' + (usable[k] ? ' can' : '')} disabled={!usable[k]} onClick={() => use(k)}>
+      {keys.map((k) => {
+        // Icons only, so every powerup fits on one row (Gameplay canvas, "Whose turn · highest number"); the name and
+        // state are in the label, and the count shows when it is more than one.
+        const n = powers[k] ?? 0;
+        if (k === 'peek') return <div key={k} class="power-chip on" role="img" aria-label={`${name(k)}, ${t('peekOn')}`} title={name(k)}><Icon name="eye" /></div>;
+        const again = k === 'look' && looked;
+        const state = k === 'second' ? t('secondOn') : again ? t('lookAgainChip') : `×${n}`;
+        return (
+          <button key={k} type="button" class={'power-chip' + (usable[k] ? ' can' : '') + (again ? ' on' : '')} disabled={!usable[k]}
+            aria-label={`${name(k)}, ${state}`} title={name(k)} onClick={() => use(k)}>
             <Icon name={ICONS[k]} />
-            <span><b>{name(k)}</b><small>{k === 'second' ? t('secondOn') : k === 'look' && looked ? t('lookAgainChip') : `×${powers[k]}`}</small></span>
-          </button>))}
+            {n > 1 && !again && <b class="count" aria-hidden="true">{n}</b>}
+          </button>
+        );
+      })}
     </div>
   );
 }

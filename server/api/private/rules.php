@@ -543,7 +543,7 @@ function plain_score(array $cards, int $players): int
 }
 
 // ---- Powerful scoring (game-rules.md, Powerful mode) ----
-// 5 per ordered card from the left, for everyone; every chain of 3 or more next numbers anywhere in the rack, priced
+// Per ordered card from the left, for everyone: the deck's size / 10 (row_points: 4, 5 or 6; changed 2026-12-20 from 5); every chain of 3 or more next numbers anywhere in the rack, priced
 // by chain_points: in full for the round's winner, half for everyone else; the winner also gets WIN_BONUS per player.
 // Whether the rack wins is still the Classic test (check_win).
 
@@ -581,9 +581,15 @@ function power_parts(array $cards): array
     return ['ordered' => $ordered, 'chains' => $chains];
 }
 
+// Points for each card in order from the left in a Powerful rack: a tenth of the deck (2 players 4, 3 players 5, 4 players 6).
+function row_points(int $players): int
+{
+    return intdiv(deck_size($players), 10);
+}
+
 function power_points(array $parts, int $players, bool $won): int
 {
-    $points = $parts['ordered'] * 5;
+    $points = $parts['ordered'] * row_points($players);
     foreach ($parts['chains'] as $length) {
         $points += $won ? chain_points($length) : intdiv(chain_points($length), 2);
     }

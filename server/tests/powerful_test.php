@@ -49,7 +49,9 @@ function test_powerful_scoring_counts_every_chain_full_for_the_winner_half_for_t
     // Winner, 3 players: 50 in order + 20 (chain of 3) + 30 (chain of 4) + 75 (25 x 3).
     assert_same(175, power_score([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 3, true));
     // The same rack in a 2-player room: the win bonus is 50.
-    assert_same(150, power_score([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 2, true));
+    // A card in order is worth a tenth of the deck: 4 with 2 players (40 + 50 chains + 50), 6 with 4 (60 + 50 + 100).
+    assert_same(140, power_score([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 2, true));
+    assert_same(210, power_score([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 4, true));
     // Not the winner: 6 in order (30) + two chains of 3 at half, one above the first card out of order.
     assert_same(50, power_score([5, 9, 14, 15, 16, 31, 26, 40, 41, 42], 3, false));
     assert_same(55, power_score([3, 8, 11, 19, 20, 21, 27, 35, 44, 40], 3, false));

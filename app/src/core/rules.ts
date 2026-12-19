@@ -207,7 +207,7 @@ export function roundScores(round: Round): Record<string, number> {
 }
 
 // ---- Powerful scoring (game-rules.md, Powerful mode; server: chain_points ... round_scores) ----
-// 5 per ordered card from the left, for everyone; every chain of 3 or more next numbers anywhere in the rack, priced by
+// rowPoints per ordered card from the left (a tenth of the deck: 4, 5 or 6), for everyone; every chain of 3 or more next numbers anywhere in the rack, priced by
 // chainPoints: in full for the round's winner, half for everyone else; the winner also gets WIN_BONUS per player.
 
 /** A chain's price for the winner: 20 for 3 cards, then 10, 20, 30... more for each card more. Always even. */
@@ -231,17 +231,22 @@ export function powerParts(cards: number[]): PowerParts {
   return { ordered, chains };
 }
 
+/** Points for each card in order from the left in a Powerful rack: a tenth of the deck (server: row_points). */
+export function rowPoints(players: number): number {
+  return deckSize(players) / 10;
+}
+
 export function powerPoints(parts: PowerParts, players: number, won: boolean): number {
-  let points = parts.ordered * 5;
+  let points = parts.ordered * rowPoints(players);
   for (const length of parts.chains) points += won ? chainPoints(length) : chainPoints(length) / 2;
   return points + (won ? WIN_BONUS * players : 0);
 }
 
 /** A Powerful rack's score and its parts, each Joker counted as the number that scores best (server: power_score). */
-export function powerScore(cards: number[], players: number, won: boolean): PowerParts & { total: number; won: boolean; bonus: number } {
+export function powerScore(cards: number[], players: number, won: boolean): PowerParts & { total: number; won: boolean; bonus: number; orderPoints: number } {
   const points = (rack: number[]) => powerPoints(powerParts(rack), players, won);
   const parts = powerParts(resolveJokers(cards, players, points));
-  return { ...parts, total: powerPoints(parts, players, won), won, bonus: won ? WIN_BONUS * players : 0 };
+  return { ...parts, total: powerPoints(parts, players, won), won, bonus: won ? WIN_BONUS * players : 0, orderPoints: parts.ordered * rowPoints(players) };
 }
 
 /** The highest total at or above the target; on a tie the earlier seat (totals in seat order). */

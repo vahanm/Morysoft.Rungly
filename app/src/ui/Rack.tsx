@@ -27,6 +27,8 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
   const isSel = (i: number) => (Array.isArray(sel) ? sel.includes(i) : sel === i);
   // A Joker shows as a star with the number it counts as (Powerful mode), and counts as that number everywhere.
   const values = valuesOf(cards, deckSize, powerful);
+  // Points per row: 5 in Classic, a tenth of the deck in Powerful (rules: rowPoints).
+  const step = powerful ? deckSize / 10 : 5;
   const run = runLength(values);
   const ch = chains(values);
   // Two next numbers side by side: the same line, in a plain colour (no bonus, no badge).
@@ -60,7 +62,7 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
         );
         return (
           <li key={i} data-slot={i} class={'slot' + (i < run ? ' earned' : '') + (just === i ? ' just' : '')}>
-            <span class="pts" aria-hidden="true">{5 * (i + 1)}</span>
+            <span class="pts" aria-hidden="true">{step * (i + 1)}</span>
             {onSlot
               ? <button type="button" class={cls} aria-label={label} aria-pressed={isSel(i)} onClick={() => onSlot(i)}>{inner}</button>
               : <div class={cls} role="img" aria-label={label}>{inner}</div>}

@@ -70,7 +70,9 @@ Shift, From the discards and Take a card end the turn like a swap; none can be u
 
 **Scoring (2026-12-16, the user's numbers).** Winning a round is decided as in Classic (a full ordered rack; with 2
 players also a chain of 3). The points are Powerful's own (`rules.php` `power_score`, `rules.ts` `powerScore`):
-- 5 for each card in order from the bottom, for everyone (no +25 for a full rack).
+- For each card in order from the bottom, a tenth of the deck (`row_points`: 4 with 2 players, 5 with 3, 6 with 4;
+  5 in every room until 2026-12-20), for everyone (no +25 for a full rack). The points beside the rows show it
+  (4, 8 … 40 with 2 players), which also hints which numbers belong in each row.
 - Every chain of 3 or more next numbers counts, anywhere in the rack (also above the first card out of order).
   The winner's price for a chain of n cards is 20 + 5·(n−3)·(n−2): 20, 30, 50, 80, 120, 170, 230, 300 for 3…10.
 - The round winner gets their chains in full plus 25 for each player in the round (50, 75, 100). Everyone else, and

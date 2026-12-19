@@ -60,6 +60,7 @@ export function Room({ code }: { code: string }) {
           <span class="small">
             {offline && offlineGame.value ? `${t('botsSubtitle', { level: t(offlineGame.value.setup.level) })} · ` : ''}
             {isPowerful(tbl) ? `${t('modePowerful')} · ` : ''}
+            {round && <><span class="deck-n" role="img" aria-label={t('deckRange', { n: round.deck_size })}>{round.deck_size}</span>{' · '}</>}
             {targetText(tbl.room.target_score)}{round ? ` · ${t('round')} ${round.number}` : ''}
           </span>
         </div>
@@ -353,6 +354,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     : isBot(tbl, round.turn) ? t('isThinking', { name: turnName }) : t('isPlaying', { name: turnName });
   return (
     <div class="table-area">
+      {myTurn && <div class="turn-glow" aria-hidden="true" />}
       <div class="opponents">
         {tbl.seats.map((s: Seat) => (
           <div key={s.uid} data-uid={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '') + (round.players[s.uid] ? '' : ' out')}>
@@ -395,6 +397,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
           <span class="cap">{t('discard')}</span>
         </div>
         <div class={'table-hint' + (myTurn ? ' mine' : '')}>
+          {myTurn && <b class="turn-head">{t('yourTurn')}</b>}
           <span aria-live="polite">{hint}</span>
           {drawn !== null && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
         </div>
@@ -404,7 +407,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
         {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
         {now && (
           <p class="now-line">
-            {t('nowIf')} <b>{now.ordered * 5}</b> {t('nowOrdered')}
+            {t('nowIf')} <b>{now.orderPoints}</b> {t('nowOrdered')}
             {now.chains.map((n, i) => <Fragment key={i}> + <b class="gold">{chainPoints(n) / 2}</b> {t('nowChain', { n })} <span class="gold">½</span></Fragment>)}
             {now.chains.length > 0 && <> = <b class="sum">{now.total}</b></>}
           </p>
@@ -526,7 +529,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
       )}
       {myPower && (
         <dl class="breakdown">
-          <div><dt>{myPower.ordered === 10 ? t('allInOrder') : t('inOrder', { n: myPower.ordered })}</dt><dd class="num">{myPower.ordered * 5}</dd></div>
+          <div><dt>{myPower.ordered === 10 ? t('allInOrder') : t('inOrder', { n: myPower.ordered })}</dt><dd class="num">{myPower.orderPoints}</dd></div>
           {myPower.chains.map((n, i) => (
             <div key={i}><dt>{myPower.won ? t('pChainFull', { n }) : t('pChainHalf', { n })}</dt><dd class="num gold">+{myPower.won ? chainPoints(n) : chainPoints(n) / 2}</dd></div>
           ))}

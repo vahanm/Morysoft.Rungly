@@ -129,7 +129,8 @@ test('Powerful scoring matches the server', () => {
   assert.deepEqual([3, 4, 5, 6, 7, 8, 9, 10].map(chainPoints), [20, 30, 50, 80, 120, 170, 230, 300]);
   const win = powerScore([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 3, true);
   assert.deepEqual([win.ordered, win.chains, win.bonus, win.total], [10, [3, 4], 75, 175]);
-  assert.equal(powerScore([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 2, true).total, 150);
+  assert.equal(powerScore([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 2, true).total, 140);
+  assert.equal(powerScore([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 4, true).total, 210);
   assert.equal(powerScore([5, 9, 14, 15, 16, 31, 26, 40, 41, 42], 3, false).total, 50);
   assert.equal(powerScore([3, 8, 11, 19, 20, 21, 27, 35, 44, 40], 3, false).total, 55);
   assert.equal(powerScore([40, 1, 20, 3, 30, 5, 10, 7, 25, 9], 3, false).total, 5);

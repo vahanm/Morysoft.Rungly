@@ -50,20 +50,22 @@ export function Icon({ name, class: cls }: { name: IconName; class?: string }) {
 }
 
 /** A bottom sheet. A powerup's sheet passes its icon (and price), shown in a tile before the title as in the shop. */
-export function Sheet({ title, icon, price, class: cls, children }: { title: string; icon?: IconName; price?: number; class?: string; children: ComponentChildren }) {
+/** onClose: a sheet over another sheet (not a history entry) closes itself only, Escape included. */
+export function Sheet({ title, icon, price, class: cls, onClose, children }: { title: string; icon?: IconName; price?: number; class?: string; onClose?: () => void; children: ComponentChildren }) {
+  const close = onClose ?? closeSheet;
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') closeSheet(); };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
+    const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (onClose) e.stopPropagation(); close(); };
+    addEventListener('keydown', key, { capture: !!onClose });
+    return () => removeEventListener('keydown', key, { capture: !!onClose });
   }, []);
   return (
-    <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget) closeSheet(); }}>
+    <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <section class={'sheet' + (cls ? ` ${cls}` : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div class="grip" aria-hidden="true" />
         <div class="head">
           {icon && <span class="power-tile" aria-hidden="true"><Icon name={icon} /></span>}
           <h1>{title}{price !== undefined && <span class="price"><Bolt />{price}</span>}</h1>
-          <button type="button" class="icon-btn" aria-label={t('close')} onClick={closeSheet}><Icon name="close" /></button>
+          <button type="button" class="icon-btn" aria-label={t('close')} onClick={close}><Icon name="close" /></button>
         </div>
         {children}
       </section>

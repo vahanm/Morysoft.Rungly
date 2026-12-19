@@ -12,6 +12,7 @@ import { PILE_REACH, POWER_BUDGET, POWERS, ROUND_POWERS, type PowerKey } from '.
 import type { Powers, RoundView, TableView } from '../core/types';
 import { Bolt, Icon, Sheet, type IconName } from './common';
 import { CardBack, CardFace } from './Flights';
+import { PowerDemo } from './PowerDemo';
 import { Rack } from './Rack';
 
 /** A powerup move confirmed in its sheet; the table plays it (with its flights) and clears it. */
@@ -56,7 +57,9 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
     api.cart(tbl.room.code, next).then((r) => { cart.value = r.cart; }, (e: { reason?: string }) => { cart.value = before; setError(e.reason ?? 'generic'); });
   };
   const change = (k: PowerKey, n: number) => save({ ...picks, [k]: Math.max(0, n) });
+  const [info, setInfo] = useState<PowerKey | null>(null);
   return (
+    <>
     <Sheet title={t('shopTitle')}>
       <p class="muted" style={{ margin: 0 }}><Bolt />{t('shopLead')}</p>
       <div class="meter" role="img" aria-label={t('pointsLeft', { n: left })}>
@@ -72,7 +75,9 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
               const toggle = ROUND_POWERS.includes(k);
               return (
                 <li key={k} class={'power-row' + (n > 0 ? ' on' : '') + (n > 0 || can ? '' : ' dim')}>
-                  <span class="icon"><Icon name={ICONS[k]} /></span>
+                  <button type="button" class="icon" aria-label={t('howWorks', { name: name(k) })} onClick={() => setInfo(k)}>
+                    <Icon name={ICONS[k]} /><span class="info" aria-hidden="true">i</span>
+                  </button>
                   <span class="text">
                     <span class="name">{name(k)}<span class="price"><Bolt />{price}</span></span>
                     <span class="what">{k === 'look' && noLook ? t('pw_lookNo') : t(`pw_${k}Text` as Key)}</span>
@@ -98,6 +103,22 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
         <button type="button" class="btn ghost" style={{ flex: 1 }} onClick={() => save(empty())}>{t('clear')}</button>
         <button type="button" class="btn primary" style={{ flex: 2 }} onClick={closeSheet}>{t('ready')}</button>
       </div>
+    </Sheet>
+    {info && <InfoSheet power={info} onClose={() => setInfo(null)} />}
+    </>
+  );
+}
+
+/** How a powerup works (the info badge on its icon in the shop): when it works, its animation, how to use it. */
+function InfoSheet({ power, onClose }: { power: PowerKey; onClose: () => void }) {
+  const when: Key = power === 'look' ? 'whenLook' : ROUND_POWERS.includes(power) ? 'shopAllRound' : power === 'shuffle' || power === 'redeal' ? 'shopBeforeFirst' : 'shopOnce';
+  return (
+    <Sheet title={name(power)} icon={ICONS[power]} price={POWERS[power]} class="power-info" onClose={onClose}>
+      <p class="when">{t(when)}</p>
+      <PowerDemo power={power} label={t(`pw_${power}Text` as Key)} />
+      <p style={{ margin: 0, lineHeight: 1.45 }}>{t(`info_${power}` as Key)}</p>
+      {!ROUND_POWERS.includes(power) && <p class="note" style={{ margin: 0 }}>{t('infoMore')}</p>}
+      <button type="button" class="btn primary" onClick={onClose}>{t('gotIt')}</button>
     </Sheet>
   );
 }

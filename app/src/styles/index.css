@@ -404,16 +404,12 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .power-chip > span { display: flex; flex-direction: column; line-height: 1.15; }
 .power-chip b { font-size: 13px; font-weight: 600; } .power-chip small { font-size: 11px; color: var(--muted); }
 .power-chip.can { border-color: var(--violet-2); color: var(--text); }
-.power-chip.armed { background: var(--violet-bg); border: 2px solid var(--violet-2); }
 .power-chip.on { border-color: #3d6f72; color: var(--cyan-text); }
 .pc.peeked { border: 2px dashed var(--cyan); }
 .pc.peeked.joker { border-color: var(--pink-line); }
 .peek-eye { position: absolute; right: -9px; top: -9px; width: 22px; height: 22px; border-radius: 11px; background: var(--cyan); color: var(--cyan-ink); display: flex; align-items: center; justify-content: center; }
 .peek-eye svg { width: 14px; height: 14px; }
 .stack .cap.peek { color: var(--cyan-text); }
-.pile-pick { display: flex; flex-wrap: wrap; gap: 8px; --cw: 52px; --ch: 72px; }
-.pile-pick .pick { padding: 3px; border-radius: 12px; border: 2px solid transparent; background: transparent; }
-.pile-pick .pick.on { border-color: var(--violet-2); background: var(--violet-bg); }
 .take-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 4px; --cw: 26px; --ch: 34px; }
 .take-rows li { display: flex; align-items: center; gap: 6px; }
 .take-rows .pts { width: 22px; font-size: 11px; color: var(--faint); text-align: right; }
@@ -432,3 +428,25 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .now-line b.sum { font-size: 14px; color: var(--green); }
 .breakdown dd.gold { color: var(--gold); }
 .rack.half .tile.chain:not(.pair) { --chain: color-mix(in srgb, var(--gold) 45%, transparent); }
+
+/* A sheet for every powerup (Gameplay canvas, "a dialog for every powerup", 2026-12-20): the powerup's icon tile and
+   price in the head, gold for my chosen rows, a banner offering another powerup above the buttons. */
+.sheet .head .power-tile { width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--violet-bg); color: var(--violet-2); display: flex; align-items: center; justify-content: center; margin-right: 12px; }
+.sheet .head .power-tile svg { width: 24px; height: 24px; }
+.sheet .head .power-tile + h1 { flex: 1; display: flex; align-items: center; gap: 8px; }
+.power-sheet button.tile.selected { border: 2px solid var(--gold); background: #3a3018; }
+.power-offer { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--violet-bg); border: 1px solid var(--violet-2); font-size: 13px; line-height: 1.35; }
+.power-offer > svg { width: 20px; height: 20px; flex: none; color: #d9d4ff; }
+.power-offer > span { flex: 1; }
+.two-racks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two-racks > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.two-racks .rack.small .pts { display: none; }
+.two-racks .take-row { height: 30px; padding: 0 6px; }
+.pile-pick { list-style: none; margin: 0; padding: 4px 0 0; display: flex; gap: 14px; justify-content: center; align-items: flex-end; }
+.pile-pick li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--faint); }
+.pile-pick li.free { opacity: .4; }
+.pile-pick li.split { width: 1px; align-self: stretch; margin: 0 2px 20px; background: var(--line-2); }
+.pile-pick li.on { color: var(--gold); }
+.pile-pick .pick { padding: 0; border: 0; background: transparent; border-radius: 9px; }
+.pile-pick li.on .pc { border: 2.5px solid var(--gold); box-shadow: 0 0 0 4px #ffc86133; }
+.drawn-show { display: flex; justify-content: center; padding: 8px 0; }

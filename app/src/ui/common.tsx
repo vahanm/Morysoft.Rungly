@@ -49,7 +49,8 @@ export function Icon({ name, class: cls }: { name: IconName; class?: string }) {
   );
 }
 
-export function Sheet({ title, children }: { title: string; children: ComponentChildren }) {
+/** A bottom sheet. A powerup's sheet passes its icon (and price), shown in a tile before the title as in the shop. */
+export function Sheet({ title, icon, price, class: cls, children }: { title: string; icon?: IconName; price?: number; class?: string; children: ComponentChildren }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') closeSheet(); };
     addEventListener('keydown', key);
@@ -57,10 +58,11 @@ export function Sheet({ title, children }: { title: string; children: ComponentC
   }, []);
   return (
     <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget) closeSheet(); }}>
-      <section class="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <section class={'sheet' + (cls ? ` ${cls}` : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div class="grip" aria-hidden="true" />
         <div class="head">
-          <h1>{title}</h1>
+          {icon && <span class="power-tile" aria-hidden="true"><Icon name={icon} /></span>}
+          <h1>{title}{price !== undefined && <span class="price"><Bolt />{price}</span>}</h1>
           <button type="button" class="icon-btn" aria-label={t('close')} onClick={closeSheet}><Icon name="close" /></button>
         </div>
         {children}

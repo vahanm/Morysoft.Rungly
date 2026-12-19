@@ -11,10 +11,11 @@ interface Props {
   just?: number | null;
   /** When set, the rows are buttons. */
   onSlot?: (slot: number) => void;
-  selected?: number | null;
+  /** One row, or Shift's rows. */
+  selected?: number | number[] | null;
   signs?: boolean;
-  /** Slot whose number is hidden while a card flies to or from it. */
-  hidden?: number | null;
+  /** Slots whose numbers are hidden while cards fly to or from them. */
+  hidden?: number | number[] | null;
   /** Powerful mode: Jokers count as Powerful scoring wants them. */
   powerful?: boolean;
   /** Powerful mode, a rack that did not win: its chains scored half (a dimmer gold edge). */
@@ -22,7 +23,8 @@ interface Props {
 }
 
 /** The rack, lowest at the bottom: points on the left, the number along its row, one sign on the right. */
-export function Rack({ cards, deckSize, small, just = null, onSlot, selected = null, signs = true, hidden = null, powerful = false, half = false }: Props) {
+export function Rack({ cards, deckSize, small, just = null, onSlot, selected: sel = null, signs = true, hidden = null, powerful = false, half = false }: Props) {
+  const isSel = (i: number) => (Array.isArray(sel) ? sel.includes(i) : sel === i);
   // A Joker shows as a star with the number it counts as (Powerful mode), and counts as that number everywhere.
   const values = valuesOf(cards, deckSize, powerful);
   const run = runLength(values);
@@ -47,10 +49,10 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
         const label = free ? t('rackRowJokerFree', { slot: i + 1, card: shown }) : joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
         const at = along(shown, deckSize);
         const cls = 'tile' + (line ? ' chain' : '') + (line && !c ? ' pair' : '') + (up ? ' join-up' : '') + (down ? ' join-down' : '')
-          + (onSlot ? ' can' : '') + (selected === i ? ' selected' : '') + (joker ? ' joker' : '');
+          + (onSlot ? ' can' : '') + (isSel(i) ? ' selected' : '') + (joker ? ' joker' : '');
         const inner = (
           <>
-            <span class="mark" style={{ visibility: hidden === i ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${at.toFixed(3)})` }}>
+            <span class="mark" style={{ visibility: hidden === i || (Array.isArray(hidden) && hidden.includes(i)) ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${at.toFixed(3)})` }}>
               <i />{free ? <b class="joker hint"><Star />{shown}</b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
             </span>
             {up && <span class="bridge" aria-hidden="true" />}
@@ -60,7 +62,7 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
           <li key={i} data-slot={i} class={'slot' + (i < run ? ' earned' : '') + (just === i ? ' just' : '')}>
             <span class="pts" aria-hidden="true">{5 * (i + 1)}</span>
             {onSlot
-              ? <button type="button" class={cls} aria-label={label} aria-pressed={selected === i} onClick={() => onSlot(i)}>{inner}</button>
+              ? <button type="button" class={cls} aria-label={label} aria-pressed={isSel(i)} onClick={() => onSlot(i)}>{inner}</button>
               : <div class={cls} role="img" aria-label={label}>{inner}</div>}
             {signs && (
               <span class="sign" aria-hidden="true">

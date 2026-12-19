@@ -5,6 +5,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-20 | Every powerup asks in its own sheet (Shift selects rows there); Look: my turn only, no timer, free again until my turn ends; From the discards: only the 2nd to 4th cards of the pile | active | The user's request: confirm before use; the pile could be looked through and cancelled; the top card is free anyway |
 | 2026-12-16 | Powerful scoring: 5 per ordered card; every chain of 3+ anywhere, 20, 30, 50, 80, 120, 170… (each card more adds 10 more); the winner gets chains in full plus 25 × players, everyone else chains at half; no full-rack +25. A live "if someone wins now" score shows during the round. Classic unchanged | active | The user's numbers: winning must matter more than collecting chains, yet long chains still pay more |
 | 2026-12-16 | Room visibility options (drawn card, discard pile, scores, racks, deck) are off by default | active | The user's choice |
 | 2026-12-15 | Game modes: rooms are **Classic** or **Powerful**. Powerful adds 2 Jokers (wild, in order and in chains) and powerups bought with 10 power points before every round (Peek 4, Second draw 5, Shuffle my rack 1, Redeal my rack 1, Shift 3, From the discards 3, Take a card 3, Look 2; several of the one-use ones may be bought). Picks stay for the next rounds; everything lasts one round. Online only; bots play Classic | active | The user's design (Gameplay canvas, "Powerful mode"); prices follow each effect; one round keeps a lead from snowballing |

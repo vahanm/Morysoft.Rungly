@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 use function Rungly\Rules\player_score;
+use const Rungly\Rules\PILE_REACH;
 
 // Everything the views need about a room, read from the database.
 function room_data(int $roomId): array
@@ -133,7 +134,8 @@ function hand_view(array $data, string $uid): ?array
         'drawn' => $round['turn'] === $uid ? $round['drawn'] : null,
     ];
     // Powerful: the powerups left, whether the player has moved, Second draw used this turn, the deck's top card
-    // with Peek, and the whole discard pile while From the discards is left in a room that hides it.
+    // with Peek, and the top of the discard pile (the top card and the PILE_REACH under it) while From the discards is
+    // left in a room that hides the pile.
     if (isset($round['powers'])) {
         $powers = $round['powers'][$uid];
         $hand['powers'] = $powers;
@@ -150,7 +152,7 @@ function hand_view(array $data, string $uid): ?array
             }
         }
         if (($powers['pile'] ?? 0) > 0 && !$data['room']['show_discards']) {
-            $hand['discards'] = $round['discards'];
+            $hand['discards'] = array_slice($round['discards'], 0, PILE_REACH + 1);
         }
     }
     return $hand;

@@ -427,7 +427,7 @@ function set_cart(string $uid, array $input): array
     return ['cart' => $cart];
 }
 
-// {code}: Look (Powerful mode): every other rack in the round in play, once. Not a move: the move number and the
+// {code}: Look (Powerful mode): every other rack in the round in play, on my turn (again for free until it ends). Not a move: the move number and the
 // live views stay as they are, so nobody's next move goes stale.
 function look_racks(string $uid, array $input): array
 {

@@ -62,11 +62,11 @@ can be changed any time between rounds. Everything bought lasts one round.
 | Shuffle my rack | 1 each | Before your first move, on your turn: your 10 cards are shuffled; not a turn |
 | Redeal my rack | 1 each | Before your first move, on your turn: your rack goes under the deck, 10 new cards from the top (deck of 10 or more); not a turn |
 | Shift | 3 each | Your turn: swap two of your own cards |
-| From the discards | 3 each | Your turn: take any card of the discard pile into a row; the old card goes on top of the pile |
+| From the discards | 3 each | Your turn: take one of the 3 cards under the top of the discard pile (2nd to 4th; the top card is free anyway) into a row; the old card goes on top of the pile. Changed 2026-12-20 from any card, so the pile can't be looked through and the move cancelled |
 | Take a card | 3 each | Your turn: trade one of your rows with a row of another rack (face down unless racks are shown or you just looked); if either rack is now complete, that player wins (you are checked first) |
-| Look | 2 each | Any time in the round: every other rack for 5 seconds; not offered when the room shows racks; not a move |
+| Look | 2 each | On your turn: every other rack, no time limit; used up the first time, then free again until your turn ends (2026-12-20); not offered when the room shows racks; not a move |
 
-Shift, From the discards and Take a card end the turn like a swap; none can be used with a drawn card.
+Shift, From the discards and Take a card end the turn like a swap; none can be used with a drawn card. Every powerup asks in a sheet before it is used (2026-12-20). Take a card shows the other rack's numbers when you used Look this turn.
 
 **Scoring (2026-12-16, the user's numbers).** Winning a round is decided as in Classic (a full ordered rack; with 2
 players also a chain of 3). The points are Powerful's own (`rules.php` `power_score`, `rules.ts` `powerScore`):

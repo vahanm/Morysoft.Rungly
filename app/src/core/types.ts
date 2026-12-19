@@ -38,8 +38,9 @@ export type Powers = Record<PowerKey, number>;
 export interface HandView {
   cards: number[]; score: number; drawn: number | null;
   /** Powerful mode: the powerups left this round, whether I have moved yet, Second draw used this turn, the deck's top
-   *  card (Peek), and the whole discard pile while From the discards is left in a room that hides it. */
-  powers?: Powers; moved?: boolean; redrawn?: boolean; peek?: number | null; /** With Peek: the card another player just drew from the deck (I saw it on top). */ peeked_drawn?: number; discards?: number[];
+   *  card (Peek), and the top of the discard pile (the top card and the 3 under it) while From the discards is left in
+   *  a room that hides the pile. powers.looked: Look was used this turn (it opens again for free until the turn ends). */
+  powers?: Powers & { looked?: boolean }; moved?: boolean; redrawn?: boolean; peek?: number | null; /** With Peek: the card another player just drew from the deck (I saw it on top). */ peeked_drawn?: number; discards?: number[];
 }
 export interface RoomState { table: TableView; hand: HandView | null }
 export interface HistoryView {

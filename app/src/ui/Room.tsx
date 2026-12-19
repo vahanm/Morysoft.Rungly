@@ -14,7 +14,7 @@ import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
 import { Avatar, ErrorBox, Icon, RMark, Sheet, Star } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
-import { isPowerful, LookSheet, PileSheet, PowerBar, powerMode, ShopButton, ShopSheet, TakeSheet, useShopOnRoundOver } from './Powers';
+import { ConfirmSheet, isPowerful, LookSheet, PileSheet, PowerBar, powerMove, ShiftSheet, ShopButton, ShopSheet, TakeSheet, type PowerMove } from './Powers';
 import { QrCode } from './Qr';
 import { Rack } from './Rack';
 
@@ -79,7 +79,12 @@ export function Room({ code }: { code: string }) {
       {sheet.value === 'shop' && isPowerful(tbl) && <ShopSheet tbl={tbl} />}
       {sheet.value === 'pile' && round && <PileSheet round={round} />}
       {sheet.value === 'take' && round && <TakeSheet tbl={tbl} round={round} me={me} />}
-      {sheet.value === 'look' && round && <LookSheet tbl={tbl} round={round} />}
+      {sheet.value === 'look' && round && <LookSheet tbl={tbl} round={round} me={me} drawn={round.turn === me ? hand.value?.drawn ?? null : null} />}
+      {sheet.value === 'p-shift' && round && <ShiftSheet round={round} />}
+      {(sheet.value === 'p-shuffle' || sheet.value === 'p-redeal' || sheet.value === 'p-second') && round && (
+        <ConfirmSheet kind={sheet.value === 'p-shuffle' ? 'shuffle' : sheet.value === 'p-redeal' ? 'redeal' : 'second'} round={round} code={tbl.room.code}
+          drawn={round.turn === me ? hand.value?.drawn ?? null : null} />
+      )}
     </main>
   );
 }
@@ -140,6 +145,8 @@ interface Hold {
   pileTop?: number | null | 'none';
   hideDrawn?: boolean;
   slot?: number;
+  /** Shift: the other row whose card is in the air. */
+  slot2?: number;
   hideOther?: boolean;
 }
 
@@ -171,8 +178,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const canDraw = myTurn && !round.has_drawn && (round.deck_count > 0 || (round.discards?.length ?? 2) > 1);
   const touch = prefs.value.tapTwice;
   const code = tbl.room.code;
-  useEffect(() => { setSelected(null); powerMode.value = null; }, [round.move_no]);
-  const mode = myTurn ? powerMode.value : null;
+  useEffect(() => { setSelected(null); }, [round.move_no]);
   useEffect(() => { if (just === null) return; const id = setTimeout(() => setJust(null), 2500); return () => clearTimeout(id); }, [just]);
 
   const spots = () => ({ deck: spotOf(deckRef.current), pile: spotOf(pileRef.current), drawn: spotOf(drawnRef.current) });
@@ -200,10 +206,16 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     setHold(null);
     return ok;
   };
+  // With Peek the deck's top card is already open: it flies face up and doesn't turn over again.
+  const peekedDraw = useRef<number | null>(null);
   const draw = () => {
     if (!canDraw || busy.value) return;
     const s = spots();
-    void run([s.deck && s.drawn && { from: { ...s.deck, rotate: -4 }, to: s.drawn, look: 'back', ms: 480 }], { hideDrawn: true },
+    const open = isPowerful(tbl) && typeof my?.peek === 'number' ? my.peek : null;
+    peekedDraw.current = open;
+    void run([s.deck && s.drawn && (open !== null
+      ? { from: { ...s.deck, rotate: -4 }, to: s.drawn, look: 'new', value: open, ms: 480 }
+      : { from: { ...s.deck, rotate: -4 }, to: s.drawn, look: 'back', ms: 480 })], { hideDrawn: true },
       () => play.move(code, round.move_no, { type: 'draw' })).then((ok) => ok && feedback.draw());
   };
   const discard = () => {
@@ -212,20 +224,30 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     void run([s.drawn && s.pile && { from: s.drawn, to: s.pile, look: 'new', value: drawn, ms: 320 }],
       { hideDrawn: true, pileTop: round.discard_top ?? 'none' }, () => play.move(code, round.move_no, { type: 'discard' })).then((ok) => ok && feedback.place());
   };
-  // A powerup that waits for rows (Powers.tsx): Shift takes two, From the discards and Take a card one.
-  const powerRow = (slot: number) => {
-    if (!mode || busy.value || !my) return;
-    if (mode.kind === 'shift' && mode.first === null) { powerMode.value = { kind: 'shift', first: slot }; return; }
-    if (mode.kind === 'shift' && mode.first === slot) { powerMode.value = { kind: 'shift', first: null }; return; }
-    if (touch && selected !== slot) { setSelected(slot); return; }
-    const m = mode.kind === 'shift' ? { type: 'shift' as const, slot: mode.first!, slot2: slot }
-      : mode.kind === 'pile' ? { type: 'pile' as const, index: mode.index, slot }
-      : { type: 'take' as const, target: mode.target, slot, slot2: mode.slot2 };
-    powerMode.value = null;
-    void act(() => play.move(code, round.move_no, m)).then((ok) => { if (ok) { setJust(slot); feedback.place(); } });
+  // A powerup confirmed in its sheet (Powers.tsx). Shift: the two cards fly past each other to their new rows.
+  const playPower = (m: PowerMove) => {
+    if (!my || busy.value) return;
+    const just = m.type === 'shift' ? m.slot2 : m.slot;
+    if (m.type === 'shift') {
+      const v = valuesOf(my.cards, round.deck_size, true);
+      const a = m.slot, b = m.slot2;
+      const fromA = slotSpot(a, v[a]!), toA = slotSpot(b, v[a]!), fromB = slotSpot(b, v[b]!), toB = slotSpot(a, v[b]!);
+      void run([
+        fromA && toA && { from: fromA, to: { ...toA, scale: 0.5 }, look: 'face', value: my.cards[a], ms: 560 },
+        fromB && toB && { from: fromB, to: { ...toB, scale: 0.5 }, look: 'face', value: my.cards[b], ms: 560 },
+      ], { slot: a, slot2: b }, () => play.move(code, round.move_no, m)).then((ok) => { if (ok) { setJust(just); feedback.place(); } });
+      return;
+    }
+    void act(() => play.move(code, round.move_no, m)).then((ok) => { if (ok) { setJust(just); feedback.place(); } });
   };
+  const pending = powerMove.value;
+  useEffect(() => {
+    if (!pending) return;
+    powerMove.value = null;
+    // The sheet closes first (a history step back): the move waits a moment so the table is the screen again.
+    if (myTurn) setTimeout(() => playPower(pending), 60);
+  }, [pending]);
   const swap = (slot: number) => {
-    if (mode) { powerRow(slot); return; }
     if (!myTurn || busy.value || (drawn === null && !canTake) || !my) return;
     if (touch && selected !== slot) { setSelected(slot); return; }
     const s = spots();
@@ -252,11 +274,15 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     const s = spots();
     if (!s.deck || !s.pile || !s.drawn) return;
     const known = round.drawn !== undefined || p.drawn !== undefined;
+    // With Peek I saw the card on the deck: it flies open, without turning over.
+    const peeked = lm.type === 'draw' && round.drawn === undefined ? hand.value?.peeked_drawn : undefined;
     let flights: FlightSpec[] = [];
     let h: Hold = {};
     if (lm.type === 'draw') {
       h = { hideOther: true };
-      flights = [{ from: s.deck, to: s.drawn, look: known ? 'face' : 'back', flip: known, value: round.drawn, ms: 480 }];
+      flights = [peeked !== undefined
+        ? { from: s.deck, to: s.drawn, look: 'face', value: peeked, ms: 480 }
+        : { from: s.deck, to: s.drawn, look: known ? 'face' : 'back', flip: known, value: round.drawn, ms: 480 }];
     } else if (lm.type === 'discard') {
       h = { pileTop: p.discard_top ?? 'none', hideOther: true };
       flights = [{ from: s.drawn, to: s.pile, look: 'face', flip: p.drawn === undefined, value: round.discard_top, ms: 420 }];
@@ -320,11 +346,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const nowOf = (uid: string): number | null => (!powerful || round.status !== 'playing' ? null
     : uid === me ? my?.score ?? null : round.players[uid]?.score ?? null);
   const now = powerful && my && round.status === 'playing' ? powerScore(my.cards, players, false) : null;
-  const hint = mode
-    ? (mode.kind === 'shift' ? (mode.first === null ? t('hintShift1') : t('hintShift2'))
-      : mode.kind === 'pile' ? t('hintPile', { n: mode.card > 100 ? t('joker') : mode.card })
-      : t('hintTake', { name: nameOf(tbl, mode.target, me) }))
-    : myTurn
+  const hint = myTurn
     ? (drawn !== null ? (selected !== null ? t('hintConfirm') : t('hintDrawnN', { n: drawn }))
       : selected !== null ? t('hintConfirm') : round.discard_top !== null ? t('hintStart', { n: round.discard_top }) : t('hintStartEmpty'))
     : round.has_drawn ? t('theyDrew', { name: turnName }) + '.'
@@ -363,7 +385,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
               : pileTop === null ? <span class="pc empty" /> : null}
           </span>
           <span ref={drawnRef} class="spot drawn">
-            {showMine && <CardFace value={drawn!} look="new" class="flip-in" label={t('drawnCard', { n: drawn! })} />}
+            {showMine && <CardFace value={drawn!} look="new" class={peekedDraw.current === drawn ? '' : 'flip-in'} label={t('drawnCard', { n: drawn! })} />}
             {showOther && (round.drawn !== undefined
               ? <CardFace value={round.drawn} label={`${t('theirCard', { name: turnName })} ${round.drawn}`} />
               : typeof my?.peeked_drawn === 'number'
@@ -374,8 +396,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
         </div>
         <div class={'table-hint' + (myTurn ? ' mine' : '')}>
           <span aria-live="polite">{hint}</span>
-          {drawn !== null && !mode && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
-          {mode && <button type="button" class="btn" onClick={() => { powerMode.value = null; setSelected(null); }}>{t('cancel')}</button>}
+          {drawn !== null && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
         </div>
       </div>
       <div ref={rackRef} class="rack-area">
@@ -389,9 +410,9 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
           </p>
         )}
         {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} powerful={powerful}
-          selected={mode?.kind === 'shift' && mode.first !== null && selected === null ? mode.first : selected} hidden={hold?.slot ?? null}
-          onSlot={myTurn && (drawn !== null || canTake || mode) && !busy.value ? swap : undefined} />}
-        {my && isPowerful(tbl) && round.status === 'playing' && <PowerBar round={round} code={code} drawn={drawn} myTurn={myTurn} />}
+          selected={selected} hidden={hold?.slot2 !== undefined ? [hold.slot!, hold.slot2] : hold?.slot ?? null}
+          onSlot={myTurn && (drawn !== null || canTake) && !busy.value ? swap : undefined} />}
+        {my && isPowerful(tbl) && round.status === 'playing' && <PowerBar round={round} drawn={drawn} myTurn={myTurn} />}
       </div>
       <Flights />
     </div>
@@ -439,7 +460,6 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
   // Online, anyone may deal the next round, after 5 s on this screen so everyone sees the result first.
   const online = tbl.room.code !== OFFLINE;
   const [locked, setLocked] = useState(online);
-  useShopOnRoundOver(tbl, round, isPowerful(tbl) && !matchWinner && tbl.seats.some((s) => s.uid === me));
   useEffect(() => {
     if (!online) return;
     setLocked(true);

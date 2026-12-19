@@ -39,6 +39,8 @@ const POWER_BUDGET = 10;
 const WIN_BONUS = 25;
 // Moves that end a turn.
 const TURN_ENDS = ['swap', 'discard', 'shift', 'pile', 'take'];
+// From the discards reaches the cards under the top one, this many (the top card can be taken without a powerup).
+const PILE_REACH = 3;
 
 // A move the rules refuse. reason is a short code the API returns and the app translates.
 final class RuleError extends \DomainException
@@ -214,7 +216,9 @@ function check_win(array $round, string $uid): array
     return $round;
 }
 
-// Powerful mode, Look: every other rack, once (not a move: nothing else changes). [the new round, uid => cards].
+// Powerful mode, Look: every other rack, on the player's own turn (not a move: nothing else changes). The first
+// look uses the powerup up and marks the player's powers 'looked'; until the turn ends, looking again is free.
+// [the new round, uid => cards].
 function look(array $round, string $uid): array
 {
     if ($round['status'] !== 'playing') {
@@ -223,7 +227,13 @@ function look(array $round, string $uid): array
     if (!isset($round['racks'][$uid])) {
         throw new RuleError('not_in_round');
     }
-    $round = use_power($round, $uid, 'look');
+    if ($round['turn'] !== $uid) {
+        throw new RuleError('not_your_turn');
+    }
+    if (empty($round['powers'][$uid]['looked'])) {
+        $round = use_power($round, $uid, 'look');
+        $round['powers'][$uid]['looked'] = true;
+    }
     $racks = $round['racks'];
     unset($racks[$uid]);
     return [$round, $racks];
@@ -251,7 +261,8 @@ function next_player(array $round, string $uid): string
 //   ['type' => 'shuffle'] / ['type' => 'redeal']        before the player's first move: their rack in a new order /
 //                                                       their rack under the deck and 10 new cards from the top
 //   ['type' => 'shift', 'slot' => a, 'slot2' => b]      two cards of the rack trade places
-//   ['type' => 'pile', 'index' => i, 'slot' => n]       the discard i from the top into the rack, the rack card on top
+//   ['type' => 'pile', 'index' => i, 'slot' => n]       the discard i from the top (1 to PILE_REACH: under the top
+//                                                       card) into the rack, the rack card on top
 //   ['type' => 'take', 'target' => uid, 'slot' => mine, 'slot2' => theirs]   a card of mine and one of theirs trade
 // A swap, a discard, a shift, a pile or a take ends the turn. A move that completes a winning rack ends the round in
 // the same move.
@@ -374,7 +385,7 @@ function apply_move(array $round, string $uid, array $move): array
     } elseif ($type === 'pile') {
         $slot = check_slot($move['slot'] ?? null);
         $index = $move['index'] ?? null;
-        if (!is_int($index) || $index < 0 || $index >= count($round['discards'])) {
+        if (!is_int($index) || $index < 1 || $index > PILE_REACH || $index >= count($round['discards'])) {
             throw new RuleError('no_discard');
         }
         $round = use_power($round, $uid, 'pile');
@@ -416,6 +427,7 @@ function apply_move(array $round, string $uid, array $move): array
         $round = turn_pile_over($round);
         if ($powerful) {
             $round['redrawn'] = false;
+            unset($round['powers'][$uid]['looked']);
         }
     }
     $round['move_no']++;

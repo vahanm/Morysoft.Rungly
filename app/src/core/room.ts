@@ -39,12 +39,32 @@ export function openRoom(code: string): void {
   const uid = user.value?.uid;
   if (!uid) return;
   void refresh();
-  stops.push(onValue(live(`rooms/${code}/table`), (snap) => {
-    if (snap.exists() && openCode === code) apply({ table: snap.val() as TableView, hand: hand.value });
-  }, () => undefined));
-  stops.push(onValue(live(`hands/${code}/${uid}`), (snap) => {
-    if (openCode === code) hand.value = (snap.val() as HandView | null) ?? null;
-  }, () => undefined));
+  listen(code, `rooms/${code}/table`, (val) => { if (val) apply({ table: val as TableView, hand: hand.value }); });
+  listen(code, `hands/${code}/${uid}`, (val) => { hand.value = (val as HandView | null) ?? null; });
+  // Safety nets for a missed live update: the room is read again when the page comes back into view or the device
+  // is back online, and every 15 seconds while it waits in the lobby or between rounds (a player joining).
+  const again = () => { if (openCode === code && document.visibilityState === 'visible') void refresh(); };
+  document.addEventListener('visibilitychange', again);
+  addEventListener('online', again);
+  const timer = setInterval(() => { if (table.value?.round?.status !== 'playing') again(); }, 15000);
+  stops.push(() => { document.removeEventListener('visibilitychange', again); removeEventListener('online', again); clearInterval(timer); });
+}
+
+/** A live path of the open room. Firebase drops a listener it refuses (for example when the room's members are not
+ *  there yet): it is attached again after a pause, with the room read from the API meanwhile. */
+function listen(code: string, path: string, onData: (val: unknown) => void, wait = 2000): void {
+  let stop: (() => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const attach = (pause: number) => {
+    stop = onValue(live(path), (snap) => { if (openCode === code) onData(snap.val()); }, () => {
+      stop = null;
+      if (openCode !== code) return;
+      void refresh();
+      timer = setTimeout(() => { if (openCode === code) attach(Math.min(pause * 2, 30000)); }, pause);
+    });
+  };
+  attach(wait);
+  stops.push(() => { stop?.(); if (timer) clearTimeout(timer); });
 }
 
 export async function refresh(): Promise<void> {

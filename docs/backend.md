@@ -228,7 +228,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `POST round-start.php` `{code}` | deal to the members (2 or more); starts a match when none is open. The organizer deals a match's first round, any member the next ones (2026-12-15) |
 | `POST move.php` `{code, move_no, type, source?, slot?, slot2?, index?, target?}` | one move (`draw`, `swap`, `discard`; Powerful rounds also `redraw`, `shuffle`, `redeal`, `shift`, `pile`, `take`) |
 | `POST cart.php` `{code, cart}` | Powerful rooms: the member's powerup picks `{peek, second, shuffle, redeal, shift, pile, take, look}` (10 points at most), bought at each deal; `room.php` returns them as `cart` |
-| `POST look.php` `{code}` | Powerful rounds: uses one Look and answers `{racks, powers}` with every other rack; not a move (no `move_no`) |
+| `POST look.php` `{code}` | Powerful rounds, my turn only: answers `{racks, powers}` with every other rack. The first call uses one Look and sets `powers.looked`; calls until my turn ends are free (the flag is cleared when the turn passes). Not a move (no `move_no`) |
 | `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |
 | `POST push-register.php` `{token, lang}` / `push-unregister.php` `{token}` | the device's FCM token for push notifications (`push.md`) |
 | `POST account-delete.php` | delete the player (see Privacy); 409 `round_in_play` (with the room `code`) while a round of theirs is played; 502 `login_not_deleted` when the game data is gone but Firebase refused, so the app asks again |

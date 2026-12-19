@@ -1,22 +1,25 @@
-// Powerful mode (Gameplay canvas, "Powerful mode"): the shop before a round, the powerup bar under the rack, and the
-// sheets for From the discards, Take a card and Look. The server checks every use (rules.php); these only ask.
+// Powerful mode (Gameplay canvas, "Powerful mode" and "a dialog for every powerup"): the shop before a round, the
+// powerup bar under the rack, and a sheet for every powerup, which asks before it is used. The server checks every use
+// (rules.php); these only ask.
 import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api';
 import { errorText, t, type Key } from '../core/messages';
 import { act, busy, cart, hand, notice, play } from '../core/room';
-import { closeSheet, openSheet } from '../core/router';
-import { POWER_BUDGET, POWERS, ROUND_POWERS, type PowerKey } from '../core/rules';
+import { closeSheet, openSheet, type Sheet as SheetName } from '../core/router';
+import { PILE_REACH, POWER_BUDGET, POWERS, ROUND_POWERS, type PowerKey } from '../core/rules';
 import type { Powers, RoundView, TableView } from '../core/types';
 import { Bolt, Icon, Sheet, type IconName } from './common';
 import { CardBack, CardFace } from './Flights';
+import { Rack } from './Rack';
 
-/** A powerup waiting for rows in my rack: Shift's two rows, or the row a chosen card goes to. */
-export type PowerMode =
-  | { kind: 'shift'; first: number | null }
-  | { kind: 'pile'; index: number; card: number }
-  | { kind: 'take'; target: string; slot2: number };
-export const powerMode = signal<PowerMode | null>(null);
+/** A powerup move confirmed in its sheet; the table plays it (with its flights) and clears it. */
+export type PowerMove =
+  | { type: 'shift'; slot: number; slot2: number }
+  | { type: 'pile'; index: number; slot: number }
+  | { type: 'take'; target: string; slot: number; slot2: number };
+export const powerMove = signal<PowerMove | null>(null);
 
 const ICONS: Record<PowerKey, IconName> = {
   peek: 'eye', second: 'second', shuffle: 'shuffle', redeal: 'redeal', shift: 'shift', pile: 'pile', take: 'take', look: 'look',
@@ -39,17 +42,6 @@ export function ShopButton() {
       <Icon name="take" />{t('powerups')}<span class="price"><Bolt />{left}</span>
     </button>
   );
-}
-
-/** Opens the shop once when a Powerful round's result shows (the deal lock gives everyone time to pick). */
-const opened = new Set<string>();
-export function useShopOnRoundOver(tbl: TableView, round: RoundView, show: boolean) {
-  useEffect(() => {
-    const key = `${tbl.room.code}/${tbl.match?.number}/${round.number}`;
-    if (!show || opened.has(key)) return;
-    opened.add(key);
-    openSheet('shop');
-  }, [tbl.room.code, tbl.match?.number, round.number, show]);
 }
 
 export function ShopSheet({ tbl }: { tbl: TableView }) {
@@ -110,159 +102,251 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
   );
 }
 
-/** Under the rack in a Powerful round: what I bought for this round, each a button while it can be used now. */
-export function PowerBar({ round, code, drawn, myTurn }: { round: RoundView; code: string; drawn: number | null; myTurn: boolean }) {
+/** Under the rack in a Powerful round: what I bought for this round, each a button that opens its sheet while it can
+ *  be used now. Look stays after it is used, to open again until my turn ends. */
+export function PowerBar({ round, drawn, myTurn }: { round: RoundView; drawn: number | null; myTurn: boolean }) {
   const my = hand.value;
-  const [armed, setArmed] = useState<PowerKey | null>(null);
-  useEffect(() => setArmed(null), [round.move_no]);
   const powers = my?.powers;
   if (!my || !powers) return null;
-  const keys = (Object.keys(POWERS) as PowerKey[]).filter((k) => (powers[k] ?? 0) > 0);
+  const looked = !!powers.looked && myTurn;
+  const keys = (Object.keys(POWERS) as PowerKey[]).filter((k) => (powers[k] ?? 0) > 0 || (k === 'look' && looked));
   if (!keys.length) return null;
   const free = myTurn && drawn === null && !busy.value;
-  const discards = round.discards ?? my.discards ?? [];
   const usable: Record<PowerKey, boolean> = {
     peek: false,
     second: myTurn && drawn !== null && !my.redrawn && round.deck_count > 0 && !busy.value,
     shuffle: free && !my.moved,
     redeal: free && !my.moved && round.deck_count >= 10,
     shift: free,
-    pile: free && discards.length > 0,
+    pile: free && pileCards(round).length > 1,
     take: free,
-    look: !busy.value && round.status === 'playing',
+    look: myTurn && !busy.value && round.status === 'playing',
   };
-  const move = (m: Parameters<typeof play.move>[2]) => act(() => play.move(code, round.move_no, m));
-  const use = (k: PowerKey) => {
-    if (!usable[k]) return;
-    powerMode.value = null;
-    if (k === 'second') void move({ type: 'redraw' });
-    else if (k === 'shuffle' || k === 'redeal') {
-      if (armed !== k) { setArmed(k); return; }
-      setArmed(null);
-      void move({ type: k });
-    } else if (k === 'shift') powerMode.value = { kind: 'shift', first: null };
-    else openSheet(k === 'pile' ? 'pile' : k === 'take' ? 'take' : 'look');
+  const SHEETS: Record<PowerKey, SheetName | null> = {
+    peek: null, second: 'p-second', shuffle: 'p-shuffle', redeal: 'p-redeal', shift: 'p-shift', pile: 'pile', take: 'take', look: 'look',
   };
+  const use = (k: PowerKey) => { const sh = SHEETS[k]; if (usable[k] && sh) openSheet(sh); };
   return (
     <div class="power-bar" aria-label={t('powerupsThisRound')}>
       {keys.map((k) => (k === 'peek'
         ? <div key={k} class="power-chip on"><Icon name="eye" /><span><b>{name(k)}</b><small>{t('peekOn')}</small></span></div>
-        : <button key={k} type="button" class={'power-chip' + (usable[k] ? ' can' : '') + (armed === k ? ' armed' : '')} disabled={!usable[k]} onClick={() => use(k)}>
+        : <button key={k} type="button" class={'power-chip' + (usable[k] ? ' can' : '')} disabled={!usable[k]} onClick={() => use(k)}>
             <Icon name={ICONS[k]} />
-            <span><b>{armed === k ? t('tapAgain') : name(k)}</b><small>{k === 'second' ? t('secondOn') : `×${powers[k]}`}</small></span>
+            <span><b>{name(k)}</b><small>{k === 'second' ? t('secondOn') : k === 'look' && looked ? t('lookAgainChip') : `×${powers[k]}`}</small></span>
           </button>))}
     </div>
   );
 }
 
-/** From the discards: pick any card in the pile, then the row in my rack it goes to. */
-export function PileSheet({ round }: { round: RoundView }) {
-  const pile = round.discards ?? hand.value?.discards ?? [];
-  const [index, setIndex] = useState<number | null>(null);
-  return (
-    <Sheet title={t('pw_pile')}>
-      <p class="muted" style={{ margin: 0 }}>{t('pileLead')}</p>
-      <div class="pile-pick">
-        {pile.map((card, i) => (
-          <button key={i} type="button" class={'pick' + (index === i ? ' on' : '')} aria-pressed={index === i} onClick={() => setIndex(i)}>
-            <CardFace value={card} label={i === 0 ? t('pileTopCard', { n: card }) : String(card)} />
-          </button>
-        ))}
-      </div>
-      <PickFooter ready={index !== null} next={t('pileNext')} onGo={() => { powerMode.value = { kind: 'pile', index: index!, card: pile[index!]! }; closeSheet(); }} />
-    </Sheet>
-  );
-}
+/** The discard pile as far as I may see it: the room's pile, or the top cards my hand carries for From the discards. */
+const pileCards = (round: RoundView) => round.discards ?? hand.value?.discards ?? [];
+const left = (k: PowerKey) => hand.value?.powers?.[k] ?? 0;
 
-/** Take a card: another player's rack (face down unless the room shows racks or I just looked), one of its rows,
- *  then the row in my rack that trades with it. */
-export function TakeSheet({ tbl, round, me }: { tbl: TableView; round: RoundView; me: string }) {
-  const others = tbl.seats.filter((s) => s.uid !== me && round.players[s.uid]);
-  const [target, setTarget] = useState(others[0]?.uid ?? '');
-  const [slot, setSlot] = useState<number | null>(null);
-  const seen = round.players[target]?.rack ?? (looked.value?.round === round.number ? looked.value.racks[target] : undefined);
-  return (
-    <Sheet title={t('pw_take')}>
-      <p class="muted" style={{ margin: 0 }}>{seen ? t('takeLeadSeen') : t('takeLeadBlind')}</p>
-      <div class="choices" role="tablist" style={{ gridTemplateColumns: `repeat(${Math.max(1, others.length)}, minmax(0, 1fr))` }}>
-        {others.map((s) => (
-          <button key={s.uid} type="button" role="tab" class="choice" aria-selected={target === s.uid} aria-checked={target === s.uid}
-            onClick={() => { setTarget(s.uid); setSlot(null); }}>{s.name}</button>
-        ))}
-      </div>
-      <ol class="take-rows">
-        {Array.from({ length: 10 }, (_, i) => (
-          <li key={i}>
-            <span class="pts">{5 * (i + 1)}</span>
-            <button type="button" class={'take-row' + (slot === i ? ' on' : '')} aria-pressed={slot === i}
-              aria-label={seen ? t('theirSlot', { slot: i + 1, n: seen[i]! }) : t('theirSlotHidden', { slot: i + 1 })} onClick={() => setSlot(i)}>
-              {seen ? <span class="num">{seen[i]! > 100 ? '★' : seen[i]}</span> : <CardBack class="mini" />}
-              {slot === i && <span>{t('takingThis')}</span>}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <PickFooter ready={slot !== null && !!target} next={t('takeNext')} onGo={() => { powerMode.value = { kind: 'take', target, slot2: slot! }; closeSheet(); }} />
-    </Sheet>
-  );
-}
-
-function PickFooter({ ready, next, onGo }: { ready: boolean; next: string; onGo: () => void }) {
+/** A powerup sheet's foot: a note, a banner offering another powerup, then Cancel and the button that uses it. */
+function Foot({ note, offer, ok, ready = true, cancel = t('cancel'), onOk }: { note?: string; offer?: ComponentChildren; ok?: string; ready?: boolean; cancel?: string; onOk?: () => void }) {
   return (
     <>
-      <p class="note" style={{ margin: 0 }}>{next}</p>
+      {note && <p class="note" style={{ margin: 0 }}>{note}</p>}
+      {offer}
       <div style={{ display: 'flex', gap: '10px' }}>
-        <button type="button" class="btn ghost" style={{ flex: 1 }} onClick={closeSheet}>{t('cancel')}</button>
-        <button type="button" class="btn primary" style={{ flex: 2 }} disabled={!ready} onClick={onGo}>{t('chooseMyRow')}</button>
+        <button type="button" class="btn ghost" style={{ flex: 1 }} onClick={closeSheet}>{cancel}</button>
+        {ok !== undefined && <button type="button" class="btn primary" style={{ flex: 2 }} disabled={!ready || busy.value} onClick={onOk}>{ok}</button>}
       </div>
     </>
   );
 }
 
-/** Racks seen with Look, kept only while they show (Take a card can use them in that time). */
-const looked = signal<{ round: number; racks: Record<string, number[]> } | null>(null);
-const LOOK_SECONDS = 5;
-
-/** Look: asks first (it is used up when the racks show), then shows every other rack for 5 seconds. */
-export function LookSheet({ tbl, round }: { tbl: TableView; round: RoundView }) {
-  const [racks, setRacks] = useState<Record<string, number[]> | null>(null);
-  const [left, setLeft] = useState(LOOK_SECONDS);
-  useEffect(() => {
-    if (!racks) return;
-    const id = setInterval(() => setLeft((n) => n - 1), 1000);
-    return () => clearInterval(id);
-  }, [racks]);
-  useEffect(() => { if (racks && left <= 0) { looked.value = null; closeSheet(); } }, [left, racks]);
-  useEffect(() => () => { looked.value = null; }, []);
-  const look = async () => {
-    try {
-      const r = await api.look(tbl.room.code);
-      if (hand.value) hand.value = { ...hand.value, powers: r.powers };
-      looked.value = { round: round.number, racks: r.racks };
-      setRacks(r.racks);
-    } catch (e) {
-      notice.value = (e as { reason?: string }).reason ?? 'generic';
-      closeSheet();
-    }
-  };
+/** A banner offering a powerup I still hold (Look from Take a card, Take a card from Look). */
+function Offer({ icon, text, button, onGo }: { icon: IconName; text: string; button: string; onGo: () => void }) {
   return (
-    <Sheet title={t('pw_look')}>
-      {!racks
-        ? <>
-            <p class="muted" style={{ margin: 0 }}>{t('lookAsk', { n: LOOK_SECONDS })}</p>
-            <button type="button" class="btn primary" onClick={() => void look()}><Icon name="look" />{t('lookNow')}</button>
-          </>
-        : <>
-            <p class="muted" style={{ margin: 0 }} aria-live="polite">{t('lookFor', { n: Math.max(0, left) })}</p>
-            <div class="racks">
-              {Object.entries(racks).map(([uid, cards]) => (
-                <section key={uid}>
-                  <header><strong>{tbl.seats.find((s) => s.uid === uid)?.name ?? uid}</strong></header>
-                  <ol class="look-rack">{[...cards].reverse().map((c, i) => <li key={i} class="num">{c > 100 ? '★' : c}</li>)}</ol>
-                </section>
-              ))}
-            </div>
-          </>}
+    <div class="power-offer">
+      <Icon name={icon} />
+      <span>{text}</span>
+      <button type="button" class="btn small primary" onClick={onGo}>{button}</button>
+    </div>
+  );
+}
+
+const usesOne = (k: PowerKey) => t('usesOne', { n: left(k), name: name(k) });
+
+/** Shuffle my rack, Redeal my rack and Second draw: one confirm sheet, my rack (or the drawn card) as it is now. */
+export function ConfirmSheet({ kind, round, code, drawn }: { kind: 'shuffle' | 'redeal' | 'second'; round: RoundView; code: string; drawn: number | null }) {
+  const my = hand.value;
+  if (!my) return null;
+  const go = () => { closeSheet(); void act(() => play.move(code, round.move_no, { type: kind === 'second' ? 'redraw' : kind })); };
+  const title = kind === 'second' ? t('confirmSecond', { n: drawn !== null && drawn > 100 ? t('joker') : drawn ?? '' }) : t(kind === 'shuffle' ? 'confirmShuffle' : 'confirmRedeal');
+  return (
+    <Sheet title={title} icon={ICONS[kind]} price={POWERS[kind]} class="power-sheet">
+      <p class="muted" style={{ margin: 0 }}>{t(kind === 'shuffle' ? 'confirmShuffleLead' : kind === 'redeal' ? 'confirmRedealLead' : 'confirmSecondLead')}</p>
+      {kind === 'second' && drawn !== null
+        ? <div class="drawn-show"><CardFace value={drawn} look="new" /></div>
+        : <Rack cards={my.cards} deckSize={round.deck_size} powerful />}
+      <Foot note={kind === 'second' ? t('secondNote') : `${usesOne(kind)} ${t('beforeFirst')}`} ok={name(kind)} onOk={go} />
+    </Sheet>
+  );
+}
+
+/** Shift: tap rows to select them (a second tap unselects, a third row starts again from it), then swap. */
+export function ShiftSheet({ round }: { round: RoundView }) {
+  const my = hand.value;
+  const [rows, setRows] = useState<number[]>([]);
+  if (!my) return null;
+  const tap = (slot: number) => setRows((r) => (r.includes(slot) ? r.filter((x) => x !== slot) : r.length >= 2 ? [slot] : [...r, slot]));
+  const shown = (i: number) => { const c = my.cards[i]!; return c > 100 ? t('joker') : String(c); };
+  const go = () => { const [a, b] = rows as [number, number]; closeSheet(); powerMove.value = { type: 'shift', slot: a, slot2: b }; };
+  return (
+    <Sheet title={name('shift')} icon="shift" price={POWERS.shift} class="power-sheet">
+      <p class="muted" style={{ margin: 0 }}>{t('shiftLead')}</p>
+      <Rack cards={my.cards} deckSize={round.deck_size} powerful selected={rows} onSlot={tap} />
+      <Foot note={`${usesOne('shift')} ${t('yourTurnEnds')}`} ready={rows.length === 2}
+        ok={rows.length === 2 ? t('shiftSwap', { a: shown(rows[0]!), b: shown(rows[1]!) }) : name('shift')} onOk={go} />
+    </Sheet>
+  );
+}
+
+/** From the discards: one of the PILE_REACH cards under the top one (the top card shows dimmed: it is free anyway),
+ *  then the row of my rack it goes to. */
+export function PileSheet({ round }: { round: RoundView }) {
+  const my = hand.value;
+  const pile = pileCards(round);
+  const [index, setIndex] = useState<number | null>(null);
+  const [slot, setSlot] = useState<number | null>(null);
+  if (!my) return null;
+  const nth: Key[] = ['pile2', 'pile3', 'pile4'];
+  const num = (c: number) => (c > 100 ? t('joker') : String(c));
+  const go = () => { closeSheet(); powerMove.value = { type: 'pile', index: index!, slot: slot! }; };
+  return (
+    <Sheet title={name('pile')} icon="pile" price={POWERS.pile} class="power-sheet">
+      <p class="muted" style={{ margin: 0 }}>{t('pileLead', { n: PILE_REACH })}</p>
+      <ol class="pile-pick" aria-label={t('pileTopFirst')}>
+        {pile[0] !== undefined && (
+          <li class="free"><CardFace value={pile[0]} label={t('pileTopFree', { n: num(pile[0]) })} /><span>{t('pileTop')}</span></li>
+        )}
+        <li class="split" aria-hidden="true" />
+        {pile.slice(1, PILE_REACH + 1).map((card, k) => (
+          <li key={k + 1} class={index === k + 1 ? 'on' : ''}>
+            <button type="button" class="pick" aria-pressed={index === k + 1} onClick={() => setIndex(k + 1)}>
+              <CardFace value={card} label={`${num(card)}, ${t(nth[k]!)}`} />
+            </button>
+            <span>{t(nth[k]!)}</span>
+          </li>
+        ))}
+      </ol>
+      <Rack cards={my.cards} deckSize={round.deck_size} powerful selected={slot} onSlot={setSlot} />
+      <Foot note={slot !== null ? t('pileGoes', { n: num(my.cards[slot]!) }) : t('yourTurnEnds')} ready={index !== null && slot !== null}
+        ok={index !== null && slot !== null ? t('pilePut', { n: num(pile[index]!), slot: slot + 1 }) : name('pile')} onOk={go} />
+    </Sheet>
+  );
+}
+
+/** The other racks seen with Look this turn (asked again from the server, free until my turn ends). */
+const looked = signal<{ round: number; move: number; racks: Record<string, number[]> } | null>(null);
+/** The player Look and Take a card open on, so one can hand over to the other on the same rack. */
+const target = signal<string | null>(null);
+
+async function fetchLook(code: string, round: RoundView): Promise<boolean> {
+  try {
+    const r = await api.look(code);
+    if (hand.value) hand.value = { ...hand.value, powers: r.powers };
+    looked.value = { round: round.number, move: round.move_no, racks: r.racks };
+    return true;
+  } catch (e) {
+    notice.value = (e as { reason?: string }).reason ?? 'generic';
+    closeSheet();
+    return false;
+  }
+}
+
+/** Racks seen this turn: the room's (when it shows racks) or Look's. Fetched again when Look was used this turn. */
+function useSeen(tbl: TableView, round: RoundView): Record<string, number[]> | null {
+  const powers = hand.value?.powers;
+  const fresh = looked.value?.round === round.number && looked.value.move === round.move_no ? looked.value.racks : null;
+  useEffect(() => { if (powers?.looked && !fresh) void fetchLook(tbl.room.code, round); }, [powers?.looked, round.move_no]);
+  return fresh;
+}
+
+function PlayerTabs({ others, value, onPick }: { others: { uid: string; name: string }[]; value: string; onPick: (uid: string) => void }) {
+  return (
+    <div class="choices" role="tablist" style={{ gridTemplateColumns: `repeat(${Math.max(1, others.length)}, minmax(0, 1fr))` }}>
+      {others.map((s) => (
+        <button key={s.uid} type="button" role="tab" class="choice text" aria-selected={value === s.uid} aria-checked={value === s.uid} onClick={() => onPick(s.uid)}>{s.name}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Look: my turn only. The first time it asks (Look is used up when the racks show); then one player's rack at a
+ *  time, again for free until my turn ends. Offers Take a card on the same player while I hold one. */
+export function LookSheet({ tbl, round, me, drawn }: { tbl: TableView; round: RoundView; me: string; drawn: number | null }) {
+  const powers = hand.value?.powers;
+  const others = tbl.seats.filter((s) => s.uid !== me && round.players[s.uid]);
+  const [who, setWho] = useState(target.value && others.some((s) => s.uid === target.value) ? target.value : others[0]?.uid ?? '');
+  const seen = useSeen(tbl, round);
+  const rack = seen?.[who];
+  const whoName = others.find((s) => s.uid === who)?.name ?? '';
+  if (!powers?.looked) {
+    return (
+      <Sheet title={name('look')} icon="look" price={POWERS.look} class="power-sheet">
+        <p class="muted" style={{ margin: 0 }}>{t('lookAsk')}</p>
+        <Foot note={usesOne('look')} ok={t('lookNow')} onOk={() => void fetchLook(tbl.room.code, round)} />
+      </Sheet>
+    );
+  }
+  const canTake = (powers.take ?? 0) > 0 && drawn === null;
+  return (
+    <Sheet title={name('look')} icon="look" price={POWERS.look} class="power-sheet">
+      <p class="muted" style={{ margin: 0 }}>{t('lookLead', { name: whoName })}</p>
+      <PlayerTabs others={others} value={who} onPick={setWho} />
+      {rack ? <Rack cards={rack} deckSize={round.deck_size} powerful /> : <p class="muted">{t('loading')}</p>}
+      <Foot cancel={t('close')}
+        offer={canTake && <Offer icon="take" text={t('offerTake', { name: whoName })} button={name('take')} onGo={() => { target.value = who; openSheet('take'); }} />} />
+    </Sheet>
+  );
+}
+
+/** Take a card: another player's rack beside mine; pick their row and mine, then trade. Their numbers show when the
+ *  room shows racks or I looked this turn; while I hold an unused Look, a banner offers it first. */
+export function TakeSheet({ tbl, round, me }: { tbl: TableView; round: RoundView; me: string }) {
+  const my = hand.value;
+  const others = tbl.seats.filter((s) => s.uid !== me && round.players[s.uid]);
+  const [who, setWho] = useState(target.value && others.some((s) => s.uid === target.value) ? target.value : others[0]?.uid ?? '');
+  const [theirs, setTheirs] = useState<number | null>(null);
+  const [mine, setMine] = useState<number | null>(null);
+  const looks = useSeen(tbl, round);
+  if (!my) return null;
+  const seen = round.players[who]?.rack ?? looks?.[who];
+  const whoName = others.find((s) => s.uid === who)?.name ?? '';
+  const num = (c: number) => (c > 100 ? t('joker') : String(c));
+  const canLook = (my.powers?.look ?? 0) > 0 && !my.powers?.looked && !round.players[who]?.rack;
+  const ready = theirs !== null && mine !== null;
+  const ok = !ready ? t('pickBoth') : seen ? t('takeFor', { n: num(seen[theirs]!), m: num(my.cards[mine]!) }) : t('takeRowFor', { slot: theirs + 1, m: num(my.cards[mine]!) });
+  const go = () => { closeSheet(); powerMove.value = { type: 'take', target: who, slot: mine!, slot2: theirs! }; };
+  return (
+    <Sheet title={name('take')} icon="take" price={POWERS.take} class="power-sheet">
+      <p class="muted" style={{ margin: 0 }}>{seen ? (looks ? t('takeLeadLooked', { name: whoName }) : t('takeLeadSeen')) : t('takeLeadBlind', { name: whoName })}</p>
+      <PlayerTabs others={others} value={who} onPick={(uid) => { setWho(uid); setTheirs(null); }} />
+      <div class="two-racks">
+        <div>
+          <span class="small">{t('theirRack', { name: whoName })}</span>
+          {seen
+            ? <Rack cards={seen} deckSize={round.deck_size} small signs={false} powerful selected={theirs} onSlot={setTheirs} />
+            : <ol class="take-rows">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <li key={i}>
+                    <button type="button" class={'take-row' + (theirs === i ? ' on' : '')} aria-pressed={theirs === i}
+                      aria-label={t('theirSlotHidden', { slot: i + 1 })} onClick={() => setTheirs(i)}><CardBack class="mini" /></button>
+                  </li>
+                ))}
+              </ol>}
+        </div>
+        <div>
+          <span class="small">{t('yours')}</span>
+          <Rack cards={my.cards} deckSize={round.deck_size} small signs={false} powerful selected={mine} onSlot={setMine} />
+        </div>
+      </div>
+      <Foot note={mine !== null ? t('takeGets', { name: whoName, n: num(my.cards[mine]!) }) : t('yourTurnEnds')}
+        offer={canLook && <Offer icon="look" text={t('offerLook')} button={t('lookFirst')} onGo={() => { target.value = who; openSheet('look'); }} />}
+        ready={ready} ok={ok} onOk={go} />
     </Sheet>
   );
 }

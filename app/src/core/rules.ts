@@ -15,6 +15,8 @@ export type PowerKey = keyof typeof POWERS;
 /** These work all round (bought once or not at all); the others are counts, one use each. */
 export const ROUND_POWERS: PowerKey[] = ['peek', 'second'];
 export const POWER_BUDGET = 10;
+/** From the discards reaches the cards under the top one, this many (rules.php PILE_REACH). */
+export const PILE_REACH = 3;
 /** Powerful scoring: the round winner gets this for each player in the round. */
 export const WIN_BONUS = 25;
 export const isJoker = (card: number) => card > 100;

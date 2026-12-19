@@ -157,13 +157,33 @@ function test_shift_from_the_discards_and_take_end_the_turn(): void
     });
 }
 
-function test_look_shows_the_other_racks_once(): void
+function test_look_shows_the_other_racks_on_my_turn_again_until_it_ends(): void
 {
-    $round = powerful_round(['ann' => range(1, 10), 'bob' => range(11, 20)], [21], [22], ['look' => 1]);
+    $round = powerful_round(['ann' => range(1, 10), 'bob' => range(11, 20)], [21, 23, 24], [22], ['look' => 1]);
+    assert_refused('not_your_turn', function () use ($round) { look($round, 'bob'); });
     [$round, $racks] = look($round, 'ann');
     assert_same(['bob' => range(11, 20)], $racks);
     assert_same(0, $round['move_no'], 'not a move');
+    assert_same(0, $round['powers']['ann']['look']);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round, $racks] = look($round, 'ann');
+    assert_same(['bob' => range(11, 20)], $racks, 'again for free on the same turn');
+    [$round] = apply_move($round, 'ann', ['type' => 'discard']);
+    assert_true(!isset($round['powers']['ann']['looked']), 'the turn ended');
+    [$round] = apply_move($round, 'bob', ['type' => 'draw']);
+    [$round] = apply_move($round, 'bob', ['type' => 'discard']);
     assert_refused('no_power', function () use ($round) { look($round, 'ann'); });
+}
+
+function test_from_the_discards_reaches_the_three_cards_under_the_top(): void
+{
+    $round = powerful_round(['ann' => range(1, 10), 'bob' => range(11, 20)], [21], [31, 32, 33, 34, 35], ['pile' => 2]);
+    assert_refused('no_discard', function () use ($round) { apply_move($round, 'ann', ['type' => 'pile', 'index' => 0, 'slot' => 0]); });
+    assert_refused('no_discard', function () use ($round) { apply_move($round, 'ann', ['type' => 'pile', 'index' => 4, 'slot' => 0]); });
+    [$next] = apply_move($round, 'ann', ['type' => 'pile', 'index' => 3, 'slot' => 0]);
+    assert_same(34, $next['racks']['ann'][0]);
+    $short = powerful_round(['ann' => range(1, 10), 'bob' => range(11, 20)], [21], [31], ['pile' => 1]);
+    assert_refused('no_discard', function () use ($short) { apply_move($short, 'ann', ['type' => 'pile', 'index' => 1, 'slot' => 0]); });
 }
 
 function test_a_powerful_room_buys_the_picks_at_each_deal(): void

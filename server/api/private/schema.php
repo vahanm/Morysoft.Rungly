@@ -7,7 +7,7 @@
 // Raise SCHEMA_VERSION with every change here: the first API request after the deploy then updates the tables.
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '3';
+const SCHEMA_VERSION = '4';
 
 const SCHEMA = [
     // One row per Firebase account that has used the game. The email stays in Firebase Auth.

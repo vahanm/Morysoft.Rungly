@@ -158,6 +158,7 @@ export function endRound(round: Round): Round {
 }
 
 /** The rack with each Joker replaced by the number (1 to the deck's highest) that scores best; on a tie the lowest.
+ *  A Joker is a real number: never one already in the rack (37, Joker, 38 can't be in order).
  *  Without Jokers the rack itself (server: resolve_jokers). */
 export function resolveJokers(cards: number[], players: number, points: (rack: number[]) => number = (r) => plainScore(r, players)): number[] {
   const slots = cards.flatMap((c, i) => (isJoker(c) ? [i] : []));
@@ -171,7 +172,7 @@ export function resolveJokers(cards: number[], players: number, points: (rack: n
       if (got > bestScore) { bestScore = got; best = [...rack]; }
       return;
     }
-    for (let v = 1; v <= size; v++) { rack[slots[k]!] = v; tryFrom(k + 1); }
+    for (let v = 1; v <= size; v++) { if (rack.includes(v)) continue; rack[slots[k]!] = v; tryFrom(k + 1); }
   };
   tryFrom(0);
   return best;

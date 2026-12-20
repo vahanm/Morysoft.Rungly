@@ -326,6 +326,7 @@ export const ru: Messages = {
   peekTop: "верхняя карта {n}",
   joker: "Джокер",
   rackRowJokerFree: "Место {slot}: джокер, здесь подошёл бы как {card}; пока не даёт очков.",
+  rackRowJokerStuck: "Место {slot}: джокер, между соседями не помещается ни одно число; порядок здесь прерывается.",
   rackRowJoker: "Место {slot}: джокер, считается как {card}. {state}",
   pileLead: "Одна из {n} карт под верхней картой сброса.",
   takeLeadSeen: "Выберите карту из чужого ряда.",

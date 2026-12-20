@@ -326,6 +326,7 @@ export const de: Messages = {
   peekTop: "oberste Karte {n}",
   joker: "Joker",
   rackRowJokerFree: "Platz {slot}: Joker, würde hier als {card} passen; bringt noch keine Punkte.",
+  rackRowJokerStuck: "Platz {slot}: Joker, keine Zahl passt zwischen seine Nachbarn; die Reihenfolge bricht hier.",
   rackRowJoker: "Platz {slot}: Joker, zählt als {card}. {state}",
   pileLead: "Eine der {n} Karten unter der obersten der Ablage.",
   takeLeadSeen: "Wähle eine Karte aus einer anderen Reihe.",

@@ -5,6 +5,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-20 | A Joker never takes a number already in the rack; a Joker no number fits shows an error | active | The user's report: 37, Joker, 38 showed as 37, 37, 38 |
 | 2026-12-20 | Powerful rooms have no Everyone sees settings (all off); seeing more is to come as powerups | active | The user's request |
 | 2026-12-20 | New rooms default to Powerful; the organizer picks the power points (10 by default, 5 to the cost of all that is on) and switches powerups off; limits per player and round (Shuffle 5, Redeal 3, Shift 4, From the discards 3, Take 3, Look 5, Last chance 3) | active | The user's approval of the canvas board "Powerful · room power points and powerups" |
 | 2026-12-20 | Last chance powerup (3): a rack in order starts the last chances for its holders, the one in order included; breaking the order brings normal play back; Take a card off meanwhile; the best rack in order wins, a tie to the first | active | The user's design and answers on the canvas board "Powerful · Last chance" |

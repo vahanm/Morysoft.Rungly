@@ -324,6 +324,7 @@ export const en = {
   peekTop: 'top card {n}',
   joker: 'Joker',
   rackRowJokerFree: 'Slot {slot}: Joker, would fit here as {card}; it scores nothing yet.',
+  rackRowJokerStuck: 'Slot {slot}: Joker, no number fits between its neighbours; the order breaks here.',
   rackRowJoker: 'Slot {slot}: Joker, counts as {card}. {state}',
   pileLead: 'One of the {n} cards under the top of the pile.',
   takeLeadSeen: 'Pick a card from another rack.',

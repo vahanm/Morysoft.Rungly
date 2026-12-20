@@ -602,7 +602,8 @@ function score(array $cards, int $players): int
 }
 
 // The rack with each Joker replaced by the number (1 to the deck's highest) that gives the best score; on a tie the
-// lowest number. Without Jokers the rack itself.
+// lowest number. A Joker is a real number: never one already in the rack (2026-12-20), so 37, Joker, 38 can't be in
+// order. Without Jokers the rack itself.
 function resolve_jokers(array $cards, int $players, ?callable $points = null): array
 {
     $points = $points ?? function (array $rack) use ($players): int {
@@ -630,6 +631,9 @@ function resolve_jokers(array $cards, int $players, ?callable $points = null): a
             return;
         }
         for ($v = 1; $v <= $size; $v++) {
+            if (in_array($v, $rack, true)) {
+                continue;
+            }
             $rack[$slots[$k]] = $v;
             $try($rack, $k + 1);
         }

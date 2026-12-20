@@ -326,6 +326,7 @@ export const it: Messages = {
   peekTop: "carta in cima {n}",
   joker: "Jolly",
   rackRowJokerFree: "Posto {slot}: jolly, qui andrebbe bene come {card}; per ora non vale punti.",
+  rackRowJokerStuck: "Posto {slot}: jolly, nessun numero sta tra i suoi vicini; l'ordine si rompe qui.",
   rackRowJoker: "Posto {slot}: jolly, vale {card}. {state}",
   pileLead: "Una delle {n} carte sotto quella in cima agli scarti.",
   takeLeadSeen: "Scegli una carta da un'altra fila.",

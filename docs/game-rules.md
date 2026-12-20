@@ -50,7 +50,9 @@ chosen. Games with bots are always Classic.
 **Jokers.** A Powerful deck adds 2 Jokers (stored as cards 101 and 102). A Joker counts as whatever number fits
 between its neighbours: for scoring and for winning the rules try every value from 1 to the deck's top card and keep
 the best score (the lowest value on a tie), so a Joker carries a chain (19, 20, J, 22 is a chain of 4). Ordering is
-strict: two equal numbers break the order.
+strict: two equal numbers break the order. A Joker is a real number: never one already in the rack (2026-12-20), so
+37, J, 38 can't be in order; when the order already broke below it and no number fits between its neighbours, the
+rack shows the Joker as an error (a coral star and ✕).
 
 **Room powers (2026-12-20).** The organizer chooses in New room how many power points each player gets every round:
 10 by default, at least 5, at most what buys every powerup that is on up to its limit (66 with all nine on, 63 with

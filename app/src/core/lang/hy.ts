@@ -326,6 +326,7 @@ export const hy: Messages = {
   peekTop: "վերևի քարտը՝ {n}",
   joker: "Ջոկեր",
   rackRowJokerFree: "Տեղ {slot}՝ ջոկեր, այստեղ կհամապատասխաներ որպես {card}, բայց դեռ միավոր չի տալիս։",
+  rackRowJokerStuck: "Տեղ {slot}․ ջոկեր, հարևանների միջև ոչ մի թիվ չի տեղավորվում, կարգը այստեղ խախտվում է։",
   rackRowJoker: "Տեղ {slot}՝ ջոկեր, հաշվվում է որպես {card}։ {state}",
   pileLead: "Գցածների վերևի քարտի տակի {n} քարտերից մեկը։",
   takeLeadSeen: "Ընտրիր քարտ ուրիշի շարքից։",

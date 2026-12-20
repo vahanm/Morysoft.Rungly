@@ -47,15 +47,18 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
         // A Joker that fills no gap (outside the ordered part and every chain) scores nothing yet: it shows, dimmed,
         // the number that would fit between its neighbours as a hint, with no sign (2026-12-19).
         const free = joker && i >= run && !line;
-        const shown = free ? fitting(cards, values, i, deckSize) : card;
-        const label = free ? t('rackRowJokerFree', { slot: i + 1, card: shown }) : joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
-        const at = along(shown, deckSize);
+        // No number fits between its neighbours (37, Joker, 38): an error instead of a number (2026-12-20).
+        const fits = free ? fitting(cards, values, i, deckSize) : card;
+        const stuck = free && fits === null;
+        const shown = fits ?? card;
+        const label = stuck ? t('rackRowJokerStuck', { slot: i + 1 }) : free ? t('rackRowJokerFree', { slot: i + 1, card: shown }) : joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
+        const at = stuck ? 0.5 : along(shown, deckSize);
         const cls = 'tile' + (line ? ' chain' : '') + (line && !c ? ' pair' : '') + (up ? ' join-up' : '') + (down ? ' join-down' : '')
-          + (onSlot ? ' can' : '') + (isSel(i) ? ' selected' : '') + (joker ? ' joker' : '');
+          + (onSlot ? ' can' : '') + (isSel(i) ? ' selected' : '') + (joker ? ' joker' : '') + (stuck ? ' stuck' : '');
         const inner = (
           <>
             <span class="mark" style={{ visibility: hidden === i || (Array.isArray(hidden) && hidden.includes(i)) ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${at.toFixed(3)})` }}>
-              <i />{free ? <b class="joker hint"><Star />{shown}</b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
+              <i />{stuck ? <b class="joker stuck"><Star class="alone" /></b> : free ? <b class="joker hint"><Star />{shown}</b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
             </span>
             {up && <span class="bridge" aria-hidden="true" />}
           </>
@@ -68,7 +71,7 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
               : <div class={cls} role="img" aria-label={label}>{inner}</div>}
             {signs && (
               <span class="sign" aria-hidden="true">
-                {free ? null : c ? (i === Math.floor((c[0] + c[1]) / 2) ? <span class="chain-n">×{c[1] - c[0] + 1}</span> : null)
+                {stuck ? <Icon name="close" class="stuck" /> : free ? null : c ? (i === Math.floor((c[0] + c[1]) / 2) ? <span class="chain-n">×{c[1] - c[0] + 1}</span> : null)
                   : <Icon name={f === 'ok' ? 'tick' : f} class={f} />}
               </span>
             )}
@@ -80,11 +83,12 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
 }
 
 /** For a Joker that scores nothing yet: the number nearest its row's place in the deck that fits between its
- *  neighbours (any number when they leave no gap). Neighbours that are Jokers too don't limit it. */
-function fitting(cards: number[], values: number[], i: number, deckSize: number): number {
+ *  neighbours; null when they leave no gap (37, Joker, 38), as a Joker is a real number. Neighbours that are Jokers
+ *  too don't limit it. */
+function fitting(cards: number[], values: number[], i: number, deckSize: number): number | null {
   const top = Math.max(2, Math.min(4, Math.round((deckSize - 20) / 10))) * 10 + 20;
   const below = i > 0 && !isJoker(cards[i - 1]!) ? values[i - 1]! : 0;
   const above = i < values.length - 1 && !isJoker(cards[i + 1]!) ? values[i + 1]! : top + 1;
   const want = Math.min(top, Math.max(1, Math.round((top * (i + 0.5)) / values.length)));
-  return below + 1 <= above - 1 ? Math.min(above - 1, Math.max(below + 1, want)) : want;
+  return below + 1 <= above - 1 ? Math.min(above - 1, Math.max(below + 1, want)) : null;
 }

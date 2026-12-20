@@ -360,3 +360,15 @@ function test_the_higher_rack_in_order_wins_and_a_tie_goes_to_the_first(): void
     $round['racks']['bob'] = $round['racks']['ann'];
     assert_same('ann', \Rungly\Rules\best_in_order($round, ['ann', 'bob']), 'a tie: Ann was first');
 }
+
+function test_a_joker_is_never_a_number_already_in_the_rack(): void
+{
+    $rack = [3, 8, 12, 17, 21, 26, 30, 37, 101, 38];
+    $values = \Rungly\Rules\resolve_jokers($rack, 3, function (array $r): int {
+        return \Rungly\Rules\power_points(\Rungly\Rules\power_parts($r), 3, true);
+    });
+    assert_true(!in_array($values[8], [3, 8, 12, 17, 21, 26, 30, 37, 38], true), 'not a second 37 or 38');
+    assert_same(9, \Rungly\Rules\power_parts($values)['ordered'], 'best: the Joker as 39, then 38 breaks the order');
+    assert_same([1, 2, 3, 4], \Rungly\Rules\resolve_jokers([1, 2, 101, 4], 3), 'a gap is still filled');
+}
+

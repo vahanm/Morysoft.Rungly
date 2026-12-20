@@ -10,7 +10,7 @@ export const WIN_ABOVE = 50;
 /** Powerful mode: the two Jokers' card numbers (above any deck's numbers). */
 export const JOKERS = [101, 102];
 /** Powerful mode: the powerups and their prices in power points, POWER_BUDGET of them every round. */
-export const POWERS = { peek: 4, second: 5, shuffle: 1, redeal: 1, shift: 3, pile: 3, take: 3, look: 2 } as const;
+export const POWERS = { peek: 4, second: 5, shuffle: 1, redeal: 1, shift: 3, pile: 3, take: 3, look: 2, last: 3 } as const;
 export type PowerKey = keyof typeof POWERS;
 /** These work all round (bought once or not at all); the others are counts, one use each. */
 export const ROUND_POWERS: PowerKey[] = ['peek', 'second'];

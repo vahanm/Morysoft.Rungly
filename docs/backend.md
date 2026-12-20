@@ -226,7 +226,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `POST room-leave.php` `{code}` | leave between rounds (or any time when not in the round in play); the organizer role passes to the lowest seat; the last one out closes the room |
 | `GET room.php?code=` | `{table, hand, history}`: history = every player who was in the room and each match with its rounds' scores and totals; past members may read it |
 | `POST round-start.php` `{code}` | deal to the members (2 or more); starts a match when none is open. The organizer deals a match's first round, any member the next ones (2026-12-15) |
-| `POST move.php` `{code, move_no, type, source?, slot?, slot2?, index?, target?}` | one move (`draw`, `swap`, `discard`; Powerful rounds also `redraw`, `shuffle`, `redeal`, `shift`, `pile`, `take`) |
+| `POST move.php` `{code, move_no, type, source?, slot?, slot2?, index?, target?}` | one move (`draw`, `swap`, `discard`; Powerful rounds also `redraw`, `shuffle`, `redeal`, `shift`, `pile`, `take`, and `give_up` during the last chances) |
 | `POST cart.php` `{code, cart}` | Powerful rooms: the member's powerup picks `{peek, second, shuffle, redeal, shift, pile, take, look}` (10 points at most), bought at each deal; `room.php` returns them as `cart` |
 | `POST look.php` `{code}` | Powerful rounds, my turn only: answers `{racks, powers}` with every other rack. The first call uses one Look and sets `powers.looked`; calls until my turn ends are free (the flag is cleared when the turn passes). Not a move (no `move_no`) |
 | `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |

@@ -1,7 +1,9 @@
 import type { PowerKey } from './rules';
 // The views the API answers with and PHP writes to the live channel (server/api/private/live.php).
 export interface Seat { uid: string; seat: number; name: string; emoji: string | null; total: number }
-export interface RoundPlayer { cards: number; score?: number; rack?: number[] }
+/** last, in_order, if_won: only during the last chances (Last chance): the chances left, the place in order (1 = first)
+ *  and the score as the winner's. */
+export interface RoundPlayer { cards: number; score?: number; rack?: number[]; last?: number; in_order?: number; if_won?: number }
 export interface RoundView {
   number: number;
   status: 'playing' | 'won' | 'ended';
@@ -13,6 +15,8 @@ export interface RoundView {
   discard_top: number | null;
   has_drawn: boolean;
   players: Record<string, RoundPlayer>;
+  /** A rack is in order and someone holds Last chance: only they play, Take a card is off. */
+  last_chances?: boolean;
   drawn?: number;
   discards?: number[];
   /** The last move's kind, without cards (the other phones show it). */
@@ -32,7 +36,7 @@ export interface TableView {
   match: { number: number; winner: string | null } | null;
   round: RoundView | null;
 }
-export type MoveType = 'draw' | 'swap' | 'discard' | 'redraw' | 'shuffle' | 'redeal' | 'shift' | 'pile' | 'take';
+export type MoveType = 'draw' | 'swap' | 'discard' | 'redraw' | 'shuffle' | 'redeal' | 'shift' | 'pile' | 'take' | 'give_up';
 /** Powerful mode: powerups by key (rules.ts POWERS): 0 or 1 for the all-round ones, a count for the others. */
 export type Powers = Record<PowerKey, number>;
 export interface HandView {

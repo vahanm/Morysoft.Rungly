@@ -5,7 +5,9 @@
 // the round is over), another player's drawn card (unless the room shows it).
 declare(strict_types=1);
 
+use function Rungly\Rules\in_order;
 use function Rungly\Rules\player_score;
+use function Rungly\Rules\power_score;
 use const Rungly\Rules\PILE_REACH;
 
 // Everything the views need about a room, read from the database.
@@ -65,9 +67,19 @@ function table_view(array $data): array
         return $view;
     }
     $over = $round['status'] !== 'playing';
+    // Last chance: once a rack is in order, everyone sees whose racks are in order (and their score as the winner)
+    // and who has chances left; before that nobody sees who bought it.
+    $order = !$over && isset($round['powers']) ? in_order($round) : [];
     $players = [];
     foreach ($round['players'] as $uid) {
         $player = ['cards' => count($round['racks'][$uid])];
+        if ($order) {
+            $player['last'] = (int) ($round['powers'][$uid]['last'] ?? 0);
+            if (in_array((string) $uid, $order, true)) {
+                $player['in_order'] = array_search((string) $uid, $order, true) + 1;
+                $player['if_won'] = power_score($round['racks'][$uid], count($round['players']), true);
+            }
+        }
         if ($settings['show_scores'] || $over) {
             $player['score'] = player_score($round, (string) $uid);
         }
@@ -88,6 +100,9 @@ function table_view(array $data): array
         'has_drawn' => $round['drawn'] !== null,
         'players' => $players,
     ];
+    if ($order) {
+        $view['round']['last_chances'] = true;
+    }
     // The last move's kind (no cards), so the other phones can show it: drawn, discarded, or swapped from where.
     if ($round['move_no'] > 0) {
         $last = one('SELECT uid, type, source FROM moves WHERE round_id = ? AND move_no = ?', [(int) $round['row']['id'], $round['move_no']]);

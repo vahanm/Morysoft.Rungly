@@ -108,6 +108,20 @@ function Look() {
   </>;
 }
 
+function Last() {
+  // Ann's rack is in order (green, ✓); Bo plays on: a card comes in, the order is complete, the rows turn green too.
+  return <>
+    <Label x={30} y={2} text="A ✓" />
+    {[22, 48, 74].map((y) => <Row key={`a${y}`} x={15} y={y} w={95} style={{ background: 'var(--green-bg)' }} />)}
+    <Num x={at(41, 15, 95)} y={22} n={41} /><Num x={at(23, 15, 95)} y={48} n={23} /><Num x={at(6, 15, 95)} y={74} n={6} />
+    <span class="d-tab" style={{ left: '150px', top: '-1px', animation: loop('fade-in') }}>{t('demoLastWait')}</span>
+    {[22, 48, 74].map((y) => <Row key={`b${y}`} x={140} y={y} w={95} style={{ animation: loop('ok') }} />)}
+    <Num x={at(47, 140, 95)} y={22} n={47} /><Num x={at(3, 140, 95)} y={74} n={3} />
+    <Num x={at(44, 140, 95)} y={48} n={44} style={{ animation: loop('lk-a') }} />
+    <Num x={at(30, 140, 95)} y={48} n={30} gold style={{ opacity: 0, animation: loop('lk-b') }} />
+  </>;
+}
+
 const STAGES: Record<PowerKey, () => JSX.Element> = {
   peek: Peek,
   second: Second,
@@ -117,6 +131,7 @@ const STAGES: Record<PowerKey, () => JSX.Element> = {
   pile: Pile,
   take: Take,
   look: Look,
+  last: Last,
 };
 
 /** The powerup's animation in a 250 × 130 stage (scaled up a little in the sheet). */

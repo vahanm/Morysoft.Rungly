@@ -15,6 +15,8 @@ use function Rungly\Rules\chain_points;
 use function Rungly\Rules\player_score;
 use function Rungly\Rules\power_score;
 use function Rungly\Rules\round_scores;
+use function Rungly\Rules\end_round;
+use function Rungly\Rules\in_order;
 
 // A Powerful round with chosen racks; every player has $powers.
 function powerful_round(array $racks, array $deck, array $discards, array $powers): array
@@ -193,7 +195,7 @@ function test_a_powerful_room_buys_the_picks_at_each_deal(): void
     fresh_db();
     $code = room_with(['bob'], ['mode' => 'powerful']);
     assert_same('powerful', room_detail('ann', ['code' => $code])['table']['room']['mode']);
-    assert_same(['peek' => 1, 'second' => 0, 'shuffle' => 0, 'redeal' => 0, 'shift' => 0, 'pile' => 0, 'take' => 2, 'look' => 0],
+    assert_same(['peek' => 1, 'second' => 0, 'shuffle' => 0, 'redeal' => 0, 'shift' => 0, 'pile' => 0, 'take' => 2, 'look' => 0, 'last' => 0],
         set_cart('ann', ['code' => $code, 'cart' => ['peek' => 1, 'take' => 2]])['cart']);
     assert_api_error(409, 'not_powerful', function () {
         $plain = create_room('cat', ['name' => 'Plain'])['table']['room']['code'];
@@ -222,4 +224,106 @@ function test_a_powerful_room_buys_the_picks_at_each_deal(): void
     assert_same('won', $state['table']['round']['status'], '1 to 9 and 11: a chain of 9');
     assert_api_error(409, 'no_round', function () use ($code) { look_racks('ann', ['code' => $code]); });
     assert_same(2, room_detail('ann', ['code' => $code])['cart']['take'], 'the picks stay for the next round');
+}
+
+// ---- Last chance ----
+
+// Ann's rack needs 10 in the top row to be in order (1..9 then 50).
+function last_round(array $powers): array
+{
+    $round = powerful_round([
+        'ann' => [1, 2, 3, 4, 5, 6, 7, 8, 9, 50],
+        'bob' => [12, 14, 16, 18, 20, 22, 24, 26, 49, 28],
+        'cy' => [31, 32, 33, 34, 35, 36, 37, 38, 39, 25],
+    ], [10, 41, 42, 43, 44, 45, 46, 47, 11, 13], [40, 30, 29], []);
+    foreach ($powers as $uid => $cart) {
+        $round['powers'][$uid] = clean_cart($cart);
+    }
+    return $round;
+}
+
+function test_without_last_chances_a_rack_in_order_wins_at_once(): void
+{
+    $round = last_round([]);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round] = apply_move($round, 'ann', ['type' => 'swap', 'source' => 'drawn', 'slot' => 9]);
+    assert_same('won', $round['status']);
+    assert_same('ann', $round['winner']);
+}
+
+function test_last_chances_skip_players_without_one_and_the_best_rack_in_order_wins(): void
+{
+    $round = last_round(['cy' => ['last' => 2]]);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round] = apply_move($round, 'ann', ['type' => 'swap', 'source' => 'drawn', 'slot' => 9]);
+    assert_same('playing', $round['status'], 'Cy has a last chance');
+    assert_same(['ann'], in_order($round));
+    assert_same('cy', $round['turn'], 'Bob has none and is skipped');
+    assert_refused('last_chances', function () use ($round) {
+        apply_move($round, 'cy', ['type' => 'take', 'target' => 'bob', 'slot' => 0, 'slot2' => 0]);
+    });
+    // Cy draws the 41 and discards it, then takes it back from the pile into the top row: in order.
+    [$round] = apply_move($round, 'cy', ['type' => 'draw']);
+    [$round] = apply_move($round, 'cy', ['type' => 'discard']);
+    assert_same(1, $round['powers']['cy']['last']);
+    assert_same('cy', $round['turn'], 'only Cy has a chance left');
+    [$round] = apply_move($round, 'cy', ['type' => 'swap', 'source' => 'discard', 'slot' => 9]);
+    assert_same(['ann', 'cy'], in_order($round));
+    assert_same('won', $round['status'], 'no chances left');
+    // Both racks scored as the winner's: Ann 1..10 (50 + a chain of 10, 300 + 75 = 425) beats Cy 31..39, 41 (355).
+    assert_same(425, power_score($round['racks']['ann'], 3, true));
+    assert_same(355, power_score($round['racks']['cy'], 3, true));
+    assert_same('ann', $round['winner']);
+    // Cy only beaten, scores as a loser: the chain of 9 at half.
+    assert_same(50 + 115, player_score($round, 'cy'));
+}
+
+function test_the_player_in_order_may_play_their_own_last_chance_and_breaking_it_brings_normal_play_back(): void
+{
+    $round = last_round(['ann' => ['last' => 1]]);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round] = apply_move($round, 'ann', ['type' => 'swap', 'source' => 'drawn', 'slot' => 9]);
+    assert_same('ann', $round['turn'], 'Ann holds the only last chance');
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round] = apply_move($round, 'ann', ['type' => 'swap', 'source' => 'drawn', 'slot' => 0]);
+    assert_same([], in_order($round), '41 at the bottom breaks the order');
+    assert_same('playing', $round['status']);
+    assert_same('bob', $round['turn'], 'normal play: Bob next');
+    assert_same(0, $round['powers']['ann']['last'], 'the used chance is gone');
+}
+
+function test_giving_up_ends_every_chance_and_the_round_when_none_are_left(): void
+{
+    $round = last_round(['bob' => ['last' => 3]]);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round] = apply_move($round, 'ann', ['type' => 'swap', 'source' => 'drawn', 'slot' => 9]);
+    assert_same('bob', $round['turn']);
+    [$round] = apply_move($round, 'bob', ['type' => 'draw']);
+    [$round, $record] = apply_move($round, 'bob', ['type' => 'give_up']);
+    assert_same('give_up', $record['type']);
+    assert_same(41, $round['discards'][0], 'the drawn card goes on the pile');
+    assert_same(0, $round['powers']['bob']['last']);
+    assert_same('won', $round['status']);
+    assert_same('ann', $round['winner']);
+    assert_refused('bad_move', function () {
+        apply_move(last_round(['bob' => ['last' => 1]]), 'ann', ['type' => 'give_up']);
+    });
+}
+
+function test_ending_the_round_during_the_last_chances_scores_them_as_run_out(): void
+{
+    $round = last_round(['bob' => ['last' => 1]]);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    [$round] = apply_move($round, 'ann', ['type' => 'swap', 'source' => 'drawn', 'slot' => 9]);
+    $round = end_round($round);
+    assert_same('won', $round['status']);
+    assert_same('ann', $round['winner']);
+}
+
+function test_the_higher_rack_in_order_wins_and_a_tie_goes_to_the_first(): void
+{
+    $round = powerful_round(['ann' => [2, 5, 9, 14, 20, 25, 30, 35, 40, 45], 'bob' => range(1, 10)], [], [50], []);
+    assert_same('bob', \Rungly\Rules\best_in_order($round, ['ann', 'bob']), 'Bob in order second, with more');
+    $round['racks']['bob'] = $round['racks']['ann'];
+    assert_same('ann', \Rungly\Rules\best_in_order($round, ['ann', 'bob']), 'a tie: Ann was first');
 }

@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../core/api';
 import { errorText, t, type Key } from '../core/messages';
-import { act, busy, cart, hand, notice, play } from '../core/room';
+import { act, busy, cart, hand, notice, play, table } from '../core/room';
 import { closeSheet, openSheet, type Sheet as SheetName } from '../core/router';
 import { PILE_REACH, POWER_BUDGET, POWERS, ROUND_POWERS, type PowerKey } from '../core/rules';
 import type { Powers, RoundView, TableView } from '../core/types';
@@ -23,14 +23,14 @@ export type PowerMove =
 export const powerMove = signal<PowerMove | null>(null);
 
 const ICONS: Record<PowerKey, IconName> = {
-  peek: 'eye', second: 'second', shuffle: 'shuffle', redeal: 'redeal', shift: 'shift', pile: 'pile', take: 'take', look: 'look',
+  peek: 'eye', second: 'second', shuffle: 'shuffle', redeal: 'redeal', shift: 'shift', pile: 'pile', take: 'take', look: 'look', last: 'last',
 };
 const GROUPS: [Key, string, PowerKey[]][] = [
   ['shopAllRound', 'round', ['peek', 'second']],
   ['shopBeforeFirst', 'once', ['shuffle', 'redeal']],
-  ['shopOnce', 'once', ['shift', 'pile', 'take', 'look']],
+  ['shopOnce', 'once', ['shift', 'pile', 'take', 'look', 'last']],
 ];
-const empty = (): Powers => ({ peek: 0, second: 0, shuffle: 0, redeal: 0, shift: 0, pile: 0, take: 0, look: 0 });
+const empty = (): Powers => ({ peek: 0, second: 0, shuffle: 0, redeal: 0, shift: 0, pile: 0, take: 0, look: 0, last: 0 });
 export const cost = (c: Partial<Powers>) => (Object.keys(POWERS) as PowerKey[]).reduce((n, k) => n + (c[k] ?? 0) * POWERS[k], 0);
 export const isPowerful = (tbl: TableView | null) => tbl?.room.mode === 'powerful';
 const name = (k: PowerKey) => t(`pw_${k}` as Key);
@@ -111,7 +111,7 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
 
 /** How a powerup works (the info badge on its icon in the shop): when it works, its animation, how to use it. */
 function InfoSheet({ power, onClose }: { power: PowerKey; onClose: () => void }) {
-  const when: Key = power === 'look' ? 'whenLook' : ROUND_POWERS.includes(power) ? 'shopAllRound' : power === 'shuffle' || power === 'redeal' ? 'shopBeforeFirst' : 'shopOnce';
+  const when: Key = power === 'look' ? 'whenLook' : power === 'last' ? 'whenLast' : ROUND_POWERS.includes(power) ? 'shopAllRound' : power === 'shuffle' || power === 'redeal' ? 'shopBeforeFirst' : 'shopOnce';
   return (
     <Sheet title={name(power)} icon={ICONS[power]} price={POWERS[power]} class="power-info" onClose={onClose}>
       <p class="when">{t(when)}</p>
@@ -140,11 +140,12 @@ export function PowerBar({ round, drawn, myTurn }: { round: RoundView; drawn: nu
     redeal: free && !my.moved && round.deck_count >= 10,
     shift: free,
     pile: free && pileCards(round).length > 1,
-    take: free,
+    take: free && !round.last_chances,
+    last: false,
     look: myTurn && !busy.value && round.status === 'playing',
   };
   const SHEETS: Record<PowerKey, SheetName | null> = {
-    peek: null, second: 'p-second', shuffle: 'p-shuffle', redeal: 'p-redeal', shift: 'p-shift', pile: 'pile', take: 'take', look: 'look',
+    peek: null, second: 'p-second', shuffle: 'p-shuffle', redeal: 'p-redeal', shift: 'p-shift', pile: 'pile', take: 'take', look: 'look', last: null,
   };
   const use = (k: PowerKey) => { const sh = SHEETS[k]; if (usable[k] && sh) openSheet(sh); };
   return (
@@ -154,6 +155,11 @@ export function PowerBar({ round, drawn, myTurn }: { round: RoundView; drawn: nu
         // state are in the label, and the count shows when it is more than one.
         const n = powers[k] ?? 0;
         if (k === 'peek') return <div key={k} class="power-chip on" role="img" aria-label={`${name(k)}, ${t('peekOn')}`} title={name(k)}><Icon name="eye" /></div>;
+        if (k === 'last') return (
+          <div key={k} class="power-chip on" role="img" aria-label={`${name(k)}, ×${n}`} title={name(k)}>
+            <Icon name="last" />{n > 1 && <b class="count" aria-hidden="true">{n}</b>}
+          </div>
+        );
         const again = k === 'look' && looked;
         const state = k === 'second' ? t('secondOn') : again ? t('lookAgainChip') : `×${n}`;
         return (
@@ -214,6 +220,38 @@ export function ConfirmSheet({ kind, round, code, drawn }: { kind: 'shuffle' | '
       <Foot note={kind === 'second' ? t('secondNote') : `${usesOne(kind)} ${t('beforeFirst')}`} ok={name(kind)} onOk={go} />
     </Sheet>
   );
+}
+
+/** Give up my last chances (or Stop here, when my rack is in order): every chance I have left ends, and my turn. */
+export function GiveUpSheet({ round, code, me }: { round: RoundView; code: string; me: string }) {
+  const my = hand.value;
+  if (!my) return null;
+  const left = my.powers?.last ?? 0;
+  const mine = round.players[me]?.in_order !== undefined;
+  const best = bestInOrder(round, me);
+  const go = () => { closeSheet(); void act(() => play.move(code, round.move_no, { type: 'give_up' })); };
+  return (
+    <Sheet title={t(mine ? 'stopAsk' : 'giveUpAsk')} icon="last" class="power-sheet">
+      <p style={{ margin: 0, lineHeight: 1.45 }}>
+        {t(mine ? 'stopLead' : 'giveUpLead', { n: left })}{' '}
+        {!mine && best && t('giveUpBest', { name: best.name, n: best.score })}
+      </p>
+      <div style={{ display: 'flex', gap: '10px' }}>
+        <button type="button" class="btn ghost" style={{ flex: 1 }} onClick={closeSheet}>{t('keepPlaying')}</button>
+        <button type="button" class={'btn ' + (mine ? 'primary' : 'danger')} style={{ flex: 1.4 }} disabled={busy.value} onClick={go}>{t(mine ? 'stopHere' : 'giveUp')}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** The best rack in order other than mine during the last chances: who, and their score as the winner's. */
+export function bestInOrder(round: RoundView, me: string): { uid: string; name: string; score: number } | null {
+  let best: { uid: string; name: string; score: number } | null = null;
+  for (const [uid, p] of Object.entries(round.players)) {
+    if (uid === me || p.in_order === undefined || p.if_won === undefined) continue;
+    if (!best || p.if_won > best.score) best = { uid, name: table.value?.seats.find((s) => s.uid === uid)?.name ?? '', score: p.if_won };
+  }
+  return best;
 }
 
 /** Shift: tap rows to select them (a second tap unselects, a third row starts again from it), then swap. */

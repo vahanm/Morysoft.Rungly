@@ -7,14 +7,14 @@ import { ME, OFFLINE, offlineGame } from '../core/offline';
 import { feedback, prefs } from '../core/prefs';
 import { act, busy, closeRoom, hand, history, notice, openRoom, play, refresh, roomError, table } from '../core/room';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
-import { chainPoints, powerScore, scoreParts } from '../core/rules';
+import { chainPoints, powerScore, score, scoreParts } from '../core/rules';
 import { cardHidden, hideCard, pushState, turnOn } from '../core/push';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
 import { Avatar, ErrorBox, Icon, RMark, Sheet, Star } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
-import { ConfirmSheet, isPowerful, LookSheet, PileSheet, PowerBar, powerMove, ShiftSheet, ShopButton, ShopSheet, TakeSheet, type PowerMove } from './Powers';
+import { bestInOrder, ConfirmSheet, GiveUpSheet, isPowerful, LookSheet, PileSheet, PowerBar, powerMove, ShiftSheet, ShopButton, ShopSheet, TakeSheet, type PowerMove } from './Powers';
 import { QrCode } from './Qr';
 import { Rack } from './Rack';
 
@@ -86,6 +86,7 @@ export function Room({ code }: { code: string }) {
         <ConfirmSheet kind={sheet.value === 'p-shuffle' ? 'shuffle' : sheet.value === 'p-redeal' ? 'redeal' : 'second'} round={round} code={tbl.room.code}
           drawn={round.turn === me ? hand.value?.drawn ?? null : null} />
       )}
+      {sheet.value === 'p-giveup' && round && <GiveUpSheet round={round} code={tbl.room.code} me={me} />}
     </main>
   );
 }
@@ -347,6 +348,10 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const nowOf = (uid: string): number | null => (!powerful || round.status !== 'playing' ? null
     : uid === me ? my?.score ?? null : round.players[uid]?.score ?? null);
   const now = powerful && my && round.status === 'playing' ? powerScore(my.cards, players, false) : null;
+  // Last chance (Powerful): a rack is in order and someone still holds a chance.
+  const lastOn = !!round.last_chances;
+  const mineInOrder = lastOn && round.players[me]?.in_order !== undefined;
+  const rival = lastOn ? bestInOrder(round, me) : null;
   const hint = myTurn
     ? (drawn !== null ? (selected !== null ? t('hintConfirm') : t('hintDrawnN', { n: drawn }))
       : selected !== null ? t('hintConfirm') : round.discard_top !== null ? t('hintStart', { n: round.discard_top }) : t('hintStartEmpty'))
@@ -357,9 +362,14 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
       {myTurn && <div class="turn-glow" aria-hidden="true" />}
       <div class="opponents">
         {tbl.seats.map((s: Seat) => (
-          <div key={s.uid} data-uid={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '') + (round.players[s.uid] ? '' : ' out')}>
+          <div key={s.uid} data-uid={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '') + (round.players[s.uid] ? '' : ' out')
+            + (lastOn && !round.players[s.uid]?.last ? (round.players[s.uid]?.in_order ? ' done' : ' skip') : '')}>
             {isBot(tbl, s.uid) && <BotMark />}
             <span>{s.uid === me ? t('you') : s.name}</span>
+            {lastOn && round.players[s.uid]?.in_order !== undefined && <span class="in-order" role="img" aria-label={t('inOrderChip')}>✓</span>}
+            {lastOn && (round.players[s.uid]?.last ?? 0) > 0 && (
+              <span class="chances" aria-label={t('chancesChip', { n: round.players[s.uid]!.last! })}><Icon name="last" />{round.players[s.uid]!.last}</span>
+            )}
             {isBot(tbl, s.uid) && round.turn === s.uid && !round.has_drawn && <span class="dots" aria-hidden="true">···</span>}
             <span class="total">{s.total}</span>
             {nowOf(s.uid) !== null && <span class="now" aria-label={t('nowChip', { n: nowOf(s.uid)! })}>+{nowOf(s.uid)}</span>}
@@ -397,11 +407,22 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
           <span class="cap">{t('discard')}</span>
         </div>
         <div class={'table-hint' + (myTurn ? ' mine' : '')}>
-          {myTurn && <b class="turn-head">{t('yourTurn')}</b>}
+          {myTurn ? <b class="turn-head">{t(lastOn ? 'yourLastChance' : 'yourTurn')}</b> : lastOn && <b class="last-head">{t('lastChances')}</b>}
           <span aria-live="polite">{hint}</span>
           {drawn !== null && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
         </div>
       </div>
+      {lastOn && myTurn && my && (
+        <div class={'last-banner' + (mineInOrder ? ' mine' : '')} role="status">
+          {mineInOrder ? <span aria-hidden="true">✓</span> : <Icon name="last" />}
+          <span>
+            {mineInOrder ? t('lastMine', { n: round.players[me]?.if_won ?? 0 })
+              : rival ? t('lastBeat', { name: rival.name, n: rival.score }) : t('lastGetInOrder')}
+            {' '}{(my.powers?.last ?? 1) > 1 ? t('lastMore', { n: (my.powers?.last ?? 1) - 1 }) : t('lastOnly')}
+          </span>
+          <button type="button" class="btn" disabled={busy.value} onClick={() => openSheet('p-giveup')}>{t(mineInOrder ? 'stopHere' : 'giveUp')}</button>
+        </div>
+      )}
       <div ref={rackRef} class="rack-area">
         {code !== OFFLINE && inRound && !myTurn && round.move_no > 0 && pushState.value === 'off' && !cardHidden.value && <PushCard />}
         {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
@@ -454,6 +475,8 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
     if (winner === me) feedback.win(); else feedback.lose();
   }, [round.number, tbl.match?.number]);
   const winnerRack = winner ? round.players[winner]?.rack ?? null : null;
+  // Last chance: more than one rack in order, the highest won (the Classic test of a rack in order).
+  const inOrderCount = isPowerful(tbl) ? Object.values(round.players).filter((p) => p.rack && score(p.rack, players) > 50).length : 0;
   const parts = winnerRack ? scoreParts(winnerRack, players) : null;
   // Powerful: my round's points part by part (chains at half unless I won).
   const myPower = isPowerful(tbl) && myRack ? powerScore(myRack, players, winner === me) : null;
@@ -517,6 +540,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         {winner !== null && <h1>{t('rackComplete')}</h1>}
         <span class={winner === null ? '' : 'muted'}>{winner === null ? <h1>{title}</h1> : title}</span>
         {winner !== null && round.turns?.[winner] !== undefined && <span class="small">{round.turns[winner] === 1 ? t('inOneTurn') : t('inTurns', { n: round.turns[winner]! })}</span>}
+        {inOrderCount > 1 && <span class="small">{t('racksInOrder', { n: inOrderCount })}</span>}
       </div>
       <RackStrip tbl={tbl} round={round} me={me} fallback={myRack} />
       {!myPower && winner === me && parts && parts.ordered === 10 && (

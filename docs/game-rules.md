@@ -63,10 +63,28 @@ can be changed any time between rounds. Everything bought lasts one round.
 | Redeal my rack | 1 each | Before your first move, on your turn: your rack goes under the deck, 10 new cards from the top (deck of 10 or more); not a turn |
 | Shift | 3 each | Your turn: swap two of your own cards |
 | From the discards | 3 each | Your turn: take one of the 3 cards under the top of the discard pile (2nd to 4th; the top card is free anyway) into a row; the old card goes on top of the pile. Changed 2026-12-20 from any card, so the pile can't be looked through and the move cancelled |
-| Take a card | 3 each | Your turn: trade one of your rows with a row of another rack (face down unless racks are shown or you just looked); if either rack is now complete, that player wins (you are checked first) |
+| Take a card | 3 each | Your turn: trade one of your rows with a row of another rack (face down unless racks are shown or you just looked); if either rack is now in order, it counts as in order (you first); off during the last chances |
 | Look | 2 each | On your turn: every other rack, no time limit; used up the first time, then free again until your turn ends (2026-12-20); not offered when the room shows racks; not a move |
+| Last chance | 3 each | One more turn after a rack is in order (2026-12-20, below) |
 
 Shift, From the discards and Take a card end the turn like a swap; none can be used with a drawn card. Every powerup asks in a sheet before it is used (2026-12-20). Take a card shows the other rack's numbers when you used Look this turn.
+
+**Last chance (2026-12-20, the user's design; `rules.php` `settle`).** In Powerful a rack in order doesn't end the
+round at once:
+- When a move puts a rack in order (only the racks the move changed are checked, as in Classic) and any player holds a
+  Last chance (its owner too), the **last chances** begin. The move ends the turn.
+- Turns go on in seat order, but only players with a chance left play; the rest are skipped. Each turn uses one
+  chance when it ends. Take a card is off for everyone.
+- A player in order may play their own chance to score more. A move that breaks the last rack in order brings normal
+  play back for everyone; used chances stay used, the rest stay for a later rack in order.
+- **Give up** (`give_up`, called Stop here when in order) ends all of that player's chances and their turn (a drawn
+  card goes on the pile).
+- When nobody has a chance left, every rack in order is scored as the winner's; the highest wins, a tie goes to the
+  one in order first. The others, beaten racks in order too, score as losers. With nobody holding Last chance this is
+  today's rule (one rack in order wins at once).
+- Nobody sees who bought it until a rack is in order; then the chips show ✓ for racks in order and ⌛ with the
+  chances left (`table_view`: `last_chances`, each player's `last`, `in_order`, `if_won`).
+- The server's stop-the-round action (no button in the app) scores the last chances as if they had run out.
 
 **Scoring (2026-12-16, the user's numbers).** Winning a round is decided as in Classic (a full ordered rack; with 2
 players also a chain of 3). The points are Powerful's own (`rules.php` `power_score`, `rules.ts` `powerScore`):

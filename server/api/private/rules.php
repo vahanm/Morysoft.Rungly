@@ -31,7 +31,7 @@ const WIN_ABOVE = 50;
 // Powerful mode: two Jokers, card numbers above any deck's numbers (they fit the database's card columns).
 const JOKERS = [101, 102];
 // Powerups and their prices in power points; a player has POWER_BUDGET of them every round.
-const POWERS = ['peek' => 4, 'second' => 5, 'shuffle' => 1, 'redeal' => 1, 'shift' => 3, 'pile' => 3, 'take' => 3, 'look' => 2];
+const POWERS = ['peek' => 4, 'second' => 5, 'shuffle' => 1, 'redeal' => 1, 'shift' => 3, 'pile' => 3, 'take' => 3, 'look' => 2, 'last' => 3];
 // These work all round: bought once or not at all. The others are counts, one use each.
 const ROUND_POWERS = ['peek', 'second'];
 const POWER_BUDGET = 10;
@@ -206,10 +206,10 @@ function check_slot($slot): int
     return $slot;
 }
 
-// A won round when $uid's rack now wins.
+// A won round when $uid's rack now wins. Powerful rounds decide it in settle() (Last chance).
 function check_win(array $round, string $uid): array
 {
-    if ($round['status'] === 'playing' && score($round['racks'][$uid], count($round['players'])) > WIN_ABOVE) {
+    if (!is_powerful($round) && $round['status'] === 'playing' && score($round['racks'][$uid], count($round['players'])) > WIN_ABOVE) {
         $round['status'] = 'won';
         $round['winner'] = $uid;
     }
@@ -264,8 +264,10 @@ function next_player(array $round, string $uid): string
 //   ['type' => 'pile', 'index' => i, 'slot' => n]       the discard i from the top (1 to PILE_REACH: under the top
 //                                                       card) into the rack, the rack card on top
 //   ['type' => 'take', 'target' => uid, 'slot' => mine, 'slot2' => theirs]   a card of mine and one of theirs trade
-// A swap, a discard, a shift, a pile or a take ends the turn. A move that completes a winning rack ends the round in
-// the same move.
+//                                                       (not during the last chances)
+//   ['type' => 'give_up']                               during the last chances: all my Last chances end, and my turn
+// A swap, a discard, a shift, a pile or a take ends the turn. In Classic a move that completes a winning rack ends the
+// round in the same move; in Powerful settle() decides (the last chances).
 function apply_move(array $round, string $uid, array $move): array
 {
     if ($round['status'] !== 'playing') {
@@ -406,6 +408,9 @@ function apply_move(array $round, string $uid, array $move): array
         if (!is_string($target) || $target === $uid || !isset($round['racks'][$target])) {
             throw new RuleError('bad_player');
         }
+        if (in_order($round)) {
+            throw new RuleError('last_chances');
+        }
         $round = use_power($round, $uid, 'take');
         $card = $round['racks'][$target][$theirs];
         $round['racks'][$target][$theirs] = $round['racks'][$uid][$mine];
@@ -413,14 +418,26 @@ function apply_move(array $round, string $uid, array $move): array
         $record['slot'] = $mine;
         $round = check_win($round, $uid);
         $round = check_win($round, $target);
+    } elseif ($type === 'give_up') {
+        if (!in_order($round)) {
+            throw new RuleError('bad_move');
+        }
+        if ($round['drawn'] !== null) {
+            $record['card_out'] = $round['drawn'];
+            array_unshift($round['discards'], $round['drawn']);
+            $round['drawn'] = null;
+        }
+        $round['powers'][$uid]['last'] = 0;
     } else {
         throw new RuleError('bad_move');
     }
 
-    if ($powerful && !in_array($type, ['shuffle', 'redeal'], true)) {
+    if ($powerful && !in_array($type, ['shuffle', 'redeal', 'give_up'], true)) {
         $round['moved'][$uid] = true;
     }
-    if ($round['status'] === 'won') {
+    if ($powerful) {
+        $round = settle($round, $uid, $type, $type === 'take' ? $move['target'] : null);
+    } elseif ($round['status'] === 'won') {
         $round['turn'] = null;
     } elseif (in_array($type, TURN_ENDS, true)) {
         $round['turn'] = next_player($round, $uid);
@@ -433,6 +450,96 @@ function apply_move(array $round, string $uid, array $move): array
     $round['move_no']++;
     $record['move_no'] = $round['move_no'];
     return [$round, $record];
+}
+
+// ---- Last chance (Powerful; game-rules.md) ----
+// When a rack gets in order and someone (its owner too) holds Last chance, the round goes on: only players with a
+// chance left get turns, each turn uses one, Take a card is off. A move that breaks the last rack in order brings
+// normal play back. When no chances are left, the best rack in order (scored as the winner) wins; a tie goes to the
+// one in order first. Each player's powers carry 'in_order': a stamp of when the rack got in order.
+
+// The players whose racks are in order, in the order they got there.
+function in_order(array $round): array
+{
+    $stamps = [];
+    foreach ($round['players'] as $uid) {
+        if (isset($round['powers'][$uid]['in_order'])) {
+            $stamps[$uid] = (int) $round['powers'][$uid]['in_order'];
+        }
+    }
+    asort($stamps);
+    return array_map('strval', array_keys($stamps));
+}
+
+// The next player after $uid in seat order with a Last chance left ($uid itself last); null when nobody has one.
+function next_holder(array $round, string $uid): ?string
+{
+    $players = $round['players'];
+    $index = array_search($uid, $players, true);
+    $n = count($players);
+    for ($k = 1; $k <= $n; $k++) {
+        $p = $players[($index + $k) % $n];
+        if (($round['powers'][$p]['last'] ?? 0) > 0) {
+            return $p;
+        }
+    }
+    return null;
+}
+
+// The best rack in order, each scored as the winner's; on a tie the one in order first.
+function best_in_order(array $round, array $order): string
+{
+    $best = null;
+    $top = -1;
+    foreach ($order as $uid) {
+        $points = power_score($round['racks'][$uid], count($round['players']), true);
+        if ($points > $top) {
+            $best = $uid;
+            $top = $points;
+        }
+    }
+    return $best;
+}
+
+// After a Powerful move: who is in order, whether the turn ends and whose it is, or the round's winner. Only the
+// racks a move changed are checked ($uid's, and $target's for a Take), as in Classic.
+function settle(array $round, string $uid, string $type, ?string $target = null): array
+{
+    $count = count($round['players']);
+    $phase = in_order($round) !== [];
+    $changed = in_array($type, ['swap', 'shuffle', 'redeal', 'shift', 'pile', 'take'], true) ? array_filter([$uid, $target]) : [];
+    foreach ($changed as $k => $p) {
+        if (score($round['racks'][$p], $count) <= WIN_ABOVE) {
+            unset($round['powers'][$p]['in_order']);
+        } elseif (!isset($round['powers'][$p]['in_order'])) {
+            // The mover first when a Take puts two racks in order at once.
+            $round['powers'][$p]['in_order'] = ($round['move_no'] + 1) * 10 + $k;
+        }
+    }
+    $order = in_order($round);
+    // A move that puts a rack in order ends the turn, so the last chances start with the next player.
+    $ends = in_array($type, TURN_ENDS, true) || $type === 'give_up' || ($order && !$phase);
+    if (!$ends) {
+        return $round;
+    }
+    if ($phase && ($round['powers'][$uid]['last'] ?? 0) > 0) {
+        $round['powers'][$uid]['last']--;
+    }
+    $round['redrawn'] = false;
+    unset($round['powers'][$uid]['looked']);
+    if ($order) {
+        $next = next_holder($round, $uid);
+        if ($next === null) {
+            $round['status'] = 'won';
+            $round['winner'] = best_in_order($round, $order);
+            $round['turn'] = null;
+            return $round;
+        }
+        $round['turn'] = $next;
+    } else {
+        $round['turn'] = next_player($round, $uid);
+    }
+    return turn_pile_over($round);
 }
 
 // When a turn ends with the deck empty, the discards under the top card are turned over into a new deck, not
@@ -456,8 +563,15 @@ function end_round(array $round): array
         array_unshift($round['discards'], $round['drawn']);
         $round['drawn'] = null;
     }
-    $round['status'] = 'ended';
     $round['turn'] = null;
+    // During the last chances: scored as if they had run out.
+    $order = is_powerful($round) ? in_order($round) : [];
+    if ($order) {
+        $round['status'] = 'won';
+        $round['winner'] = best_in_order($round, $order);
+        return $round;
+    }
+    $round['status'] = 'ended';
     return $round;
 }
 

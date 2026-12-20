@@ -487,6 +487,7 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 @keyframes demo-pick { 0%, 10% { transform: none; border-color: #8f8da6; } 25%, 35% { transform: translateX(var(--dx)); border-color: #8f8da6; }
   40% { transform: translateX(var(--dx)); border-color: var(--gold); } 55%, 88% { transform: translate(var(--tx), var(--ty)) scale(.6); border-color: var(--gold); } 100% { transform: none; } }
 @keyframes demo-back-out { 0%, 55% { transform: none; opacity: 1; } 70%, 88% { transform: translate(var(--tx), var(--ty)); opacity: 1; } 92% { opacity: 0; } 100% { transform: none; opacity: 0; } }
+@keyframes demo-ok { 0%, 58% { background: #1f1e34; } 66%, 94% { background: var(--green-bg); } 100% { background: #1f1e34; } }
 @keyframes demo-lk-a { 0%, 8% { opacity: 0; } 15%, 44% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes demo-lk-b { 0%, 52% { opacity: 0; } 60%, 90% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @keyframes demo-tab-a { 0%, 47% { background: var(--card); color: var(--card-ink); } 50%, 97% { background: transparent; color: var(--text); } 100% { background: var(--card); color: var(--card-ink); } }
@@ -524,3 +525,19 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
   .screen.room.playing { gap: 10px; padding-bottom: calc(var(--safe-b) + 12px); }
   .screen.room.playing .table-area { gap: 10px; }
 }
+/* Last chance (Gameplay canvas, "Powerful · Last chance"): chips show ✓ for racks in order and the chances left; the
+   players without one are skipped (greyed); my last-chance turn has a banner with Give up (Stop here when in order). */
+.opp .in-order { color: var(--green); font-weight: 700; margin-left: -3px; }
+.opp.turn .in-order { color: inherit; }
+.opp .chances { display: inline-flex; align-items: center; gap: 1px; margin-left: -3px; font-size: 11px; font-family: var(--num); color: var(--gold); }
+.opp .chances svg { width: 11px; height: 11px; }
+.opp.turn .chances { color: inherit; }
+.opp.done { background: var(--green-bg); }
+.opp.skip { opacity: .5; }
+.table-hint .last-head { font-family: var(--num); font-size: 16px; font-weight: 600; color: var(--text); }
+.last-banner { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; border-radius: 12px; background: #2a2416; border: 1px solid #6b5520; font-size: 12.5px; line-height: 1.35; color: #ffe2a8; }
+.last-banner > svg { width: 16px; height: 16px; flex: none; color: var(--gold); }
+.last-banner > span { flex: 1; min-width: 0; }
+.last-banner .btn { min-height: 44px; padding: 0 12px; font-size: 13px; border-color: #6b5520; color: inherit; background: transparent; flex: none; }
+.last-banner.mine { background: var(--green-bg); border-color: #2f6b4f; color: #bdf0d4; }
+.last-banner.mine .btn { border-color: #2f6b4f; }

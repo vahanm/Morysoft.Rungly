@@ -8,7 +8,7 @@ import { api } from '../core/api';
 import { errorText, t, type Key } from '../core/messages';
 import { act, busy, cart, hand, notice, play, table } from '../core/room';
 import { closeSheet, openSheet, type Sheet as SheetName } from '../core/router';
-import { PILE_REACH, POWER_BUDGET, POWERS, ROUND_POWERS, type PowerKey } from '../core/rules';
+import { PILE_REACH, POWER_BUDGET, POWER_LIMITS, POWERS, ROUND_POWERS, type PowerKey } from '../core/rules';
 import type { Powers, RoundView, TableView } from '../core/types';
 import { Bolt, Icon, Sheet, type IconName } from './common';
 import { CardBack, CardFace } from './Flights';
@@ -22,10 +22,10 @@ export type PowerMove =
   | { type: 'take'; target: string; slot: number; slot2: number };
 export const powerMove = signal<PowerMove | null>(null);
 
-const ICONS: Record<PowerKey, IconName> = {
+export const ICONS: Record<PowerKey, IconName> = {
   peek: 'eye', second: 'second', shuffle: 'shuffle', redeal: 'redeal', shift: 'shift', pile: 'pile', take: 'take', look: 'look', last: 'last',
 };
-const GROUPS: [Key, string, PowerKey[]][] = [
+export const GROUPS: [Key, string, PowerKey[]][] = [
   ['shopAllRound', 'round', ['peek', 'second']],
   ['shopBeforeFirst', 'once', ['shuffle', 'redeal']],
   ['shopOnce', 'once', ['shift', 'pile', 'take', 'look', 'last']],
@@ -33,11 +33,17 @@ const GROUPS: [Key, string, PowerKey[]][] = [
 const empty = (): Powers => ({ peek: 0, second: 0, shuffle: 0, redeal: 0, shift: 0, pile: 0, take: 0, look: 0, last: 0 });
 export const cost = (c: Partial<Powers>) => (Object.keys(POWERS) as PowerKey[]).reduce((n, k) => n + (c[k] ?? 0) * POWERS[k], 0);
 export const isPowerful = (tbl: TableView | null) => tbl?.room.mode === 'powerful';
-const name = (k: PowerKey) => t(`pw_${k}` as Key);
+export const name = (k: PowerKey) => t(`pw_${k}` as Key);
+/** A room's power points each round, and whether a powerup is on there (Look is off by itself when racks show). */
+export const roomPoints = (tbl: TableView) => tbl.room.power_points ?? POWER_BUDGET;
+export const roomOn = (tbl: TableView, k: PowerKey) => !(tbl.room.powers_off ?? []).includes(k) && !(k === 'look' && tbl.room.settings.show_racks);
+/** When a powerup works, for the shop's info sheet and the New room list. */
+export const whenKey = (k: PowerKey): Key => (k === 'look' ? 'whenLook' : k === 'last' ? 'whenLast' : ROUND_POWERS.includes(k) ? 'shopAllRound'
+  : k === 'shuffle' || k === 'redeal' ? 'shopBeforeFirst' : 'whenTurn');
 
 /** The shop button for the lobby and the round's result: opens the shop, shows the points left. */
-export function ShopButton() {
-  const left = POWER_BUDGET - cost(cart.value ?? {});
+export function ShopButton({ tbl }: { tbl: TableView }) {
+  const left = roomPoints(tbl) - cost(cart.value ?? {});
   return (
     <button type="button" class="btn shop-btn" onClick={() => openSheet('shop')}>
       <Icon name="take" />{t('powerups')}<span class="price"><Bolt />{left}</span>
@@ -48,8 +54,10 @@ export function ShopButton() {
 export function ShopSheet({ tbl }: { tbl: TableView }) {
   const picks = cart.value ?? empty();
   const [error, setError] = useState<string | null>(null);
-  const left = POWER_BUDGET - cost(picks);
+  const budget = roomPoints(tbl);
+  const left = budget - cost(picks);
   const noLook = !!tbl.room.settings.show_racks;
+  const off = tbl.room.powers_off ?? [];
   const save = (next: Powers) => {
     const before = cart.value;
     cart.value = next;
@@ -63,15 +71,15 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
     <Sheet title={t('shopTitle')}>
       <p class="muted" style={{ margin: 0 }}><Bolt />{t('shopLead')}</p>
       <div class="meter" role="img" aria-label={t('pointsLeft', { n: left })}>
-        <span class="dots" aria-hidden="true">{Array.from({ length: POWER_BUDGET }, (_, i) => <span key={i} class={i < left ? 'on' : ''} />)}</span>
-        <span class="price big"><Bolt />{left}</span><span class="small">{t('left')}</span>
+        {budget <= 20 && <span class="dots" aria-hidden="true">{Array.from({ length: budget }, (_, i) => <span key={i} class={i < left ? 'on' : ''} />)}</span>}
+        <span class="price big"><Bolt />{left}</span><span class="small">{t('leftOf', { n: budget })}</span>
       </div>
-      {GROUPS.map(([title, kind, keys]) => (
+      {GROUPS.map(([title, kind, all]) => [title, kind, all.filter((k) => !off.includes(k))] as const).filter(([, , keys]) => keys.length > 0).map(([title, kind, keys]) => (
         <div key={title} class="shop-group">
           <h2 class={kind}>{t(title)}</h2>
           <ul>
             {keys.map((k) => {
-              const n = picks[k] ?? 0, price = POWERS[k], can = price <= left && !(k === 'look' && noLook);
+              const n = picks[k] ?? 0, price = POWERS[k], can = price <= left && n < POWER_LIMITS[k] && !(k === 'look' && noLook);
               const toggle = ROUND_POWERS.includes(k);
               return (
                 <li key={k} class={'power-row' + (n > 0 ? ' on' : '') + (n > 0 || can ? '' : ' dim')}>
@@ -97,6 +105,7 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
           </ul>
         </div>
       ))}
+      {off.length > 0 && <p class="note" style={{ margin: 0 }}>{t('shopOff', { names: off.map(name).join(', ') })}</p>}
       {error && <p class="note" role="alert" style={{ color: 'var(--coral)' }}>{errorText(error)}</p>}
       <p class="small" style={{ textAlign: 'center', margin: 0 }}>{t('shopKept')}</p>
       <div style={{ display: 'flex', gap: '10px' }}>
@@ -111,7 +120,7 @@ export function ShopSheet({ tbl }: { tbl: TableView }) {
 
 /** How a powerup works (the info badge on its icon in the shop): when it works, its animation, how to use it. */
 function InfoSheet({ power, onClose }: { power: PowerKey; onClose: () => void }) {
-  const when: Key = power === 'look' ? 'whenLook' : power === 'last' ? 'whenLast' : ROUND_POWERS.includes(power) ? 'shopAllRound' : power === 'shuffle' || power === 'redeal' ? 'shopBeforeFirst' : 'shopOnce';
+  const when: Key = whenKey(power);
   return (
     <Sheet title={name(power)} icon={ICONS[power]} price={POWERS[power]} class="power-info" onClose={onClose}>
       <p class="when">{t(when)}</p>

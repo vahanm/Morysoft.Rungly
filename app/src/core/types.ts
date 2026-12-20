@@ -29,6 +29,9 @@ export interface TableView {
   room: {
     code: string; name: string; organizer: string; max_players: number; target_score: number; closed: boolean;
     settings: Record<string, boolean>;
+    /** Powerful rooms: power points each round, and the powerups switched off (old rooms: 10, none). */
+    power_points?: number;
+    powers_off?: PowerKey[];
     /** Classic, or Powerful (Jokers and powerups); missing in views from before Powerful mode. */
     mode?: 'classic' | 'powerful';
   };

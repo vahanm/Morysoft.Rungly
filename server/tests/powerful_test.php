@@ -99,6 +99,39 @@ function test_the_cart_is_checked(): void
     assert_refused('bad_cart', function () { clean_cart(['fly' => 1]); });
     assert_refused('bad_cart', function () { clean_cart(['take' => -1]); });
     assert_same(0, clean_cart(['look' => 2], true)['look'], 'no Look where racks show');
+    // Limits per player and round, and a room's own points and switches.
+    assert_same(5, clean_cart(['shuffle' => 5])['shuffle']);
+    assert_refused('bad_cart', function () { clean_cart(['shuffle' => 6], false, 66); });
+    assert_refused('bad_cart', function () { clean_cart(['shift' => 5], false, 66); });
+    assert_same(4, clean_cart(['shift' => 4], false, 12)['shift'], 'a room with 12 points');
+    assert_refused('bad_cart', function () { clean_cart(['shift' => 4]); });
+    assert_same(0, clean_cart(['redeal' => 1, 'shift' => 1], false, 10, ['redeal'])['redeal'], 'switched off');
+    assert_same(66, \Rungly\Rules\power_points_max());
+    assert_same(63, \Rungly\Rules\power_points_max(['redeal']));
+}
+
+function test_a_room_chooses_its_power_points_and_switches_powerups_off(): void
+{
+    fresh_db();
+    $room = create_room('ann', ['name' => 'Big', 'mode' => 'powerful', 'power_points' => 30, 'powers_off' => ['redeal', 'take']])['table']['room'];
+    assert_same(30, $room['power_points']);
+    assert_same(['redeal', 'take'], $room['powers_off']);
+    $cart = set_cart('ann', ['code' => $room['code'], 'cart' => ['shift' => 4, 'look' => 5, 'take' => 1]])['cart'];
+    assert_same([4, 5, 0], [$cart['shift'], $cart['look'], $cart['take']], '22 of 30 points; Take a card is off');
+    assert_api_error(400, 'bad_request', function () {
+        create_room('ann', ['name' => 'Too much', 'mode' => 'powerful', 'power_points' => 64, 'powers_off' => ['redeal']]);
+    });
+    assert_api_error(400, 'bad_request', function () {
+        create_room('ann', ['name' => 'Too little', 'mode' => 'powerful', 'power_points' => 4]);
+    });
+    assert_api_error(400, 'bad_request', function () {
+        create_room('ann', ['name' => 'None', 'mode' => 'powerful', 'powers_off' => array_keys(\Rungly\Rules\POWERS)]);
+    });
+    // Powerful rooms show nothing extra, whatever is asked.
+    $shown = create_room('ann', ['name' => 'Shown', 'mode' => 'powerful', 'show_racks' => true, 'show_drawn' => true])['table']['room'];
+    assert_same([false, false], [$shown['settings']['show_racks'], $shown['settings']['show_drawn']]);
+    $old = create_room('ann', ['name' => 'Plain powerful', 'mode' => 'powerful'])['table']['room'];
+    assert_same([10, []], [$old['power_points'], $old['powers_off']]);
 }
 
 function test_second_draw_discards_the_drawn_card_and_draws_again_once_a_turn(): void

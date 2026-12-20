@@ -15,6 +15,14 @@ export type PowerKey = keyof typeof POWERS;
 /** These work all round (bought once or not at all); the others are counts, one use each. */
 export const ROUND_POWERS: PowerKey[] = ['peek', 'second'];
 export const POWER_BUDGET = 10;
+/** How many of each a player may buy for a round (rules.php POWER_LIMITS). */
+export const POWER_LIMITS: Record<PowerKey, number> = { peek: 1, second: 1, shuffle: 5, redeal: 3, shift: 4, pile: 3, take: 3, look: 5, last: 3 };
+/** A room's power points each round: at least this, at most powerPointsMax (rules.php). */
+export const POWER_POINTS_MIN = 5;
+/** The cost of buying every powerup that is on up to its limit (66 with all on). */
+export function powerPointsMax(off: PowerKey[] = []): number {
+  return (Object.keys(POWERS) as PowerKey[]).reduce((n, k) => n + (off.includes(k) ? 0 : POWERS[k] * POWER_LIMITS[k]), 0);
+}
 /** From the discards reaches the cards under the top one, this many (rules.php PILE_REACH). */
 export const PILE_REACH = 3;
 /** Powerful scoring: the round winner gets this for each player in the round. */

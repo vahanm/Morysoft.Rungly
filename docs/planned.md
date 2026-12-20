@@ -36,6 +36,11 @@
 - `.gitattributes` from the studio template.
 
 ## Ideas
+- **Seeing powerups (the user, 2026-12-20).** Powerful rooms have no Everyone sees settings; each becomes a powerup
+  instead, to design on the Gameplay canvas first (price, when it works, its limit, its animation): see the cards others
+  draw (Classic `show_drawn`), see the whole discard pile (`show_discards`), see the other players' scores during the
+  round (`show_scores`), and see every rack (`show_racks`; Look already shows them once on my turn, so perhaps a longer
+  or all-round Look). Each needs its view in `live.php` per player, like Peek's `peeked_drawn`.
 - New app: room menu. (Languages, About, offline and updates, developer mode: built 2026-12-14.)
 - Developer mode in online rooms (today it only touches games with bots).
 - Rematch in the same room.

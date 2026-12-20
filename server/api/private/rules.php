@@ -35,6 +35,10 @@ const POWERS = ['peek' => 4, 'second' => 5, 'shuffle' => 1, 'redeal' => 1, 'shif
 // These work all round: bought once or not at all. The others are counts, one use each.
 const ROUND_POWERS = ['peek', 'second'];
 const POWER_BUDGET = 10;
+// How many of each a player may buy for a round (2026-12-20): the all-round ones once.
+const POWER_LIMITS = ['peek' => 1, 'second' => 1, 'shuffle' => 5, 'redeal' => 3, 'shift' => 4, 'pile' => 3, 'take' => 3, 'look' => 5, 'last' => 3];
+// A room's power points each round (chosen when it is made): at least this, at most power_points_max().
+const POWER_POINTS_MIN = 5;
 // Powerful scoring: the round winner gets 25 for each player in the round.
 const WIN_BONUS = 25;
 // Moves that end a turn.
@@ -60,9 +64,22 @@ function is_joker(int $card): bool
     return $card > 100;
 }
 
-// A shop cart, checked: only known powerups, whole numbers, the all-round ones 0 or 1, at most POWER_BUDGET in all.
-// $noLook drops Look (rooms that show every rack). Returns the cart with every key.
-function clean_cart($cart, bool $noLook = false): array
+// The most power points a room can give: the cost of buying every powerup that is on up to its limit (66 with all on).
+function power_points_max(array $off = []): int
+{
+    $max = 0;
+    foreach (POWERS as $key => $price) {
+        if (!in_array($key, $off, true)) {
+            $max += $price * POWER_LIMITS[$key];
+        }
+    }
+    return $max;
+}
+
+// A shop cart, checked: only known powerups, whole numbers up to each one's limit (POWER_LIMITS), at most $budget in
+// all. $noLook drops Look (rooms that show every rack), $off drops the powerups the room switched off. Returns the cart
+// with every key.
+function clean_cart($cart, bool $noLook = false, int $budget = POWER_BUDGET, array $off = []): array
 {
     if (!is_array($cart)) {
         throw new RuleError('bad_cart');
@@ -74,10 +91,10 @@ function clean_cart($cart, bool $noLook = false): array
         if (is_bool($n)) {
             $n = $n ? 1 : 0;
         }
-        if (!is_int($n) || $n < 0 || $n > POWER_BUDGET || (in_array($key, ROUND_POWERS, true) && $n > 1)) {
+        if (!is_int($n) || $n < 0 || $n > POWER_LIMITS[$key]) {
             throw new RuleError('bad_cart');
         }
-        if ($key === 'look' && $noLook) {
+        if (($key === 'look' && $noLook) || in_array($key, $off, true)) {
             $n = 0;
         }
         $clean[$key] = $n;
@@ -88,7 +105,7 @@ function clean_cart($cart, bool $noLook = false): array
             throw new RuleError('bad_cart');
         }
     }
-    if ($cost > POWER_BUDGET) {
+    if ($cost > $budget) {
         throw new RuleError('bad_cart');
     }
     return $clean;
@@ -172,7 +189,8 @@ function deal(array $players, int $seed, ?string $first = null, ?array $powers =
         $round['powers'] = [];
         $round['moved'] = [];
         foreach ($players as $uid) {
-            $round['powers'][$uid] = clean_cart($powers[$uid] ?? []);
+            // Already checked against the room's points and switches (game.php cart_view); the limits still hold.
+            $round['powers'][$uid] = clean_cart($powers[$uid] ?? [], false, PHP_INT_MAX);
             $round['moved'][$uid] = false;
         }
         $round['redrawn'] = false;

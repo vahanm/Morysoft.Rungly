@@ -44,14 +44,25 @@ New app and backend v2: `show_deck`, `show_drawn`, `show_discards`, `show_racks`
 default since 2026-12-16 (the organizer turns them on in New room; an API call without them gets them off).
 
 ## Game modes (new app and backend v2, 2026-12-15)
-A room is made as **Classic** (the rules above) or **Powerful**. Games with bots are always Classic.
+A room is made as **Classic** (the rules above) or **Powerful**; since 2026-12-20 New room offers Powerful first and
+chosen. Games with bots are always Classic.
 
 **Jokers.** A Powerful deck adds 2 Jokers (stored as cards 101 and 102). A Joker counts as whatever number fits
 between its neighbours: for scoring and for winning the rules try every value from 1 to the deck's top card and keep
 the best score (the lowest value on a tie), so a Joker carries a chain (19, 20, J, 22 is a chain of 4). Ordering is
 strict: two equal numbers break the order.
 
-**Powerups.** Before every round each player has 10 power points (a new 10 each round; unspent points are lost).
+**Room powers (2026-12-20).** The organizer chooses in New room how many power points each player gets every round:
+10 by default, at least 5, at most what buys every powerup that is on up to its limit (66 with all nine on, 63 with
+Redeal off), in steps of 5 or typed. The organizer can also switch powerups off (at least one stays on); a switched-off
+powerup isn't in the shop. Powerful rooms have no "Everyone sees" settings: the server makes them all off (seeing more
+is for powerups, `planned.md`); older Powerful rooms keep theirs, and Look stays off where every rack shows. Switching one off lowers the most, and the
+points with it. Neither can change after the room is made. Old rooms keep 10 and every powerup on.
+
+**Limits per player and round:** Shuffle 5, Redeal 3, Shift 4, From the discards 3, Take a card 3, Look 5, Last
+chance 3; Peek and Second draw once.
+
+**Powerups.** Before every round each player has the room's power points (a new lot each round; unspent points are lost).
 Picks are kept per player in the room and bought again at every deal, so the same picks are offered next round; they
 can be changed any time between rounds. Everything bought lasts one round.
 

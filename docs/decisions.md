@@ -5,6 +5,8 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-20 | Powerful rooms have no Everyone sees settings (all off); seeing more is to come as powerups | active | The user's request |
+| 2026-12-20 | New rooms default to Powerful; the organizer picks the power points (10 by default, 5 to the cost of all that is on) and switches powerups off; limits per player and round (Shuffle 5, Redeal 3, Shift 4, From the discards 3, Take 3, Look 5, Last chance 3) | active | The user's approval of the canvas board "Powerful · room power points and powerups" |
 | 2026-12-20 | Last chance powerup (3): a rack in order starts the last chances for its holders, the one in order included; breaking the order brings normal play back; Take a card off meanwhile; the best rack in order wins, a tie to the first | active | The user's design and answers on the canvas board "Powerful · Last chance" |
 | 2026-12-20 | Powerful: each card in order scores a tenth of the deck (4, 5 or 6) instead of 5; Classic unchanged | active | The user's idea: the points beside the rows then hint which numbers go in each row |
 | 2026-12-20 | Every powerup asks in its own sheet (Shift selects rows there); Look: my turn only, no timer, free again until my turn ends; From the discards: only the 2nd to 4th cards of the pile | active | The user's request: confirm before use; the pile could be looked through and cancelled; the top card is free anyway |

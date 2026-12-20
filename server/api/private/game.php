@@ -7,6 +7,10 @@ declare(strict_types=1);
 
 use function Rungly\Rules\apply_move;
 use function Rungly\Rules\clean_cart;
+use function Rungly\Rules\power_points_max;
+use const Rungly\Rules\POWER_BUDGET;
+use const Rungly\Rules\POWER_POINTS_MIN;
+use const Rungly\Rules\POWERS;
 use function Rungly\Rules\deal;
 use function Rungly\Rules\look;
 use function Rungly\Rules\end_round as rules_end_round;
@@ -278,15 +282,38 @@ function create_room(string $uid, array $input): array
     }
     $settings = [];
     foreach (SETTINGS as $key => $default) {
-        $settings[$key] = input_bool($input, $key, $default) ? 1 : 0;
+        // Powerful rooms show nothing extra (2026-12-20): seeing more is for powerups.
+        $settings[$key] = $mode === 'classic' && input_bool($input, $key, $default) ? 1 : 0;
     }
-    $roomId = transaction(function () use ($uid, $name, $maxPlayers, $target, $settings, $mode): int {
+    // Powerful: the power points each round and the powerups switched off (at least one stays on).
+    $points = POWER_BUDGET;
+    $off = [];
+    if ($mode === 'powerful') {
+        $off = $input['powers_off'] ?? [];
+        if (!is_array($off) || count($off) > count(POWERS)) {
+            throw new ApiError(400, 'bad_request');
+        }
+        foreach ($off as $key) {
+            if (!is_string($key) || !array_key_exists($key, POWERS)) {
+                throw new ApiError(400, 'bad_request');
+            }
+        }
+        $off = array_values(array_unique($off));
+        $on = array_diff(array_keys(POWERS), $off);
+        if (!$on) {
+            throw new ApiError(400, 'bad_request');
+        }
+        $points = input_int($input, 'power_points', POWER_BUDGET, POWER_POINTS_MIN, power_points_max($off));
+    }
+    $roomId = transaction(function () use ($uid, $name, $maxPlayers, $target, $settings, $mode, $points, $off): int {
         for ($try = 1; ; $try++) {
             try {
                 q('INSERT INTO rooms (code, name, organizer_uid, max_players, show_deck, show_drawn, show_discards,
-                    show_racks, show_scores, target_score, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                    show_racks, show_scores, target_score, mode, power_points, powers_off, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
                     new_room_code(), $name, $uid, $maxPlayers, $settings['show_deck'], $settings['show_drawn'],
-                    $settings['show_discards'], $settings['show_racks'], $settings['show_scores'], $target, $mode, utc_now(),
+                    $settings['show_discards'], $settings['show_racks'], $settings['show_scores'], $target, $mode,
+                    $points, implode(',', $off), utc_now(),
                 ]);
                 break;
             } catch (PDOException $e) {
@@ -397,6 +424,13 @@ function room_detail(string $uid, array $input): array
     return room_state((int) $room['id'], $uid) + ['history' => room_history((int) $room['id'])] + cart_view($room, $uid);
 }
 
+// A Powerful room's power points each round and the powerups it switched off: [points, [keys]].
+function room_powers(array $room): array
+{
+    $off = (string) ($room['powers_off'] ?? '');
+    return [(int) ($room['power_points'] ?? POWER_BUDGET), $off === '' ? [] : explode(',', $off)];
+}
+
 // Powerful rooms: the player's picks in the shop ({cart}); nothing for a classic room.
 function cart_view(array $room, string $uid): array
 {
@@ -406,7 +440,7 @@ function cart_view(array $room, string $uid): array
     $row = one('SELECT cart FROM room_players WHERE room_id = ? AND uid = ?', [(int) $room['id'], $uid]);
     $cart = $row === null || $row['cart'] === null ? [] : (json_decode($row['cart'], true) ?: []);
     try {
-        $cart = clean_cart($cart, (bool) $room['show_racks']);
+        $cart = clean_cart($cart, (bool) $room['show_racks'], ...room_powers($room));
     } catch (Rungly\Rules\RuleError $e) {
         $cart = clean_cart([]);
     }
@@ -422,7 +456,7 @@ function set_cart(string $uid, array $input): array
     if ($room['mode'] !== 'powerful') {
         throw new ApiError(409, 'not_powerful');
     }
-    $cart = clean_cart($input['cart'] ?? null, (bool) $room['show_racks']);
+    $cart = clean_cart($input['cart'] ?? null, (bool) $room['show_racks'], ...room_powers($room));
     q('UPDATE room_players SET cart = ? WHERE room_id = ? AND uid = ?', [json_encode($cart), (int) $room['id'], $uid]);
     return ['cart' => $cart];
 }

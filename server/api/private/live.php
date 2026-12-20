@@ -59,6 +59,12 @@ function table_view(array $data): array
         'match' => null,
         'round' => null,
     ];
+    // Powerful rooms: the power points each round and the powerups switched off (game.php room_powers).
+    if ($room['mode'] === 'powerful') {
+        [$points, $off] = room_powers($room);
+        $view['room']['power_points'] = $points;
+        $view['room']['powers_off'] = $off;
+    }
     if ($data['match'] !== null) {
         $view['match'] = ['number' => (int) $data['match']['number'], 'winner' => $data['match']['winner_uid']];
     }

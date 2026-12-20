@@ -58,6 +58,8 @@ The email stays in Firebase Auth only; MariaDB never stores it.
 | `show_scores` | `TINYINT(1) NOT NULL DEFAULT 1` | others' round scores |
 | `target_score` | `SMALLINT UNSIGNED NOT NULL DEFAULT 500` | match target |
 | `mode` | `VARCHAR(10) NOT NULL DEFAULT 'classic'` | `classic` or `powerful` (2026-12-15, `game-rules.md`) |
+| `power_points` | `TINYINT UNSIGNED NOT NULL DEFAULT 10` | Powerful: power points each round, 5 to `power_points_max()` (2026-12-20; `room-create` `power_points`) |
+| `powers_off` | `VARCHAR(80) NOT NULL DEFAULT ''` | Powerful: the powerups switched off, comma-separated keys (`room-create` `powers_off`, a list); the table view's `room.power_points` and `room.powers_off` |
 | `current_round_id` | `BIGINT UNSIGNED NULL` | the latest round, in play or finished (its result stays on the table); NULL before the first deal |
 | `created_at` | `DATETIME NOT NULL` | |
 | `closed_at` | `DATETIME NULL` | the last member left; nobody can join or deal |

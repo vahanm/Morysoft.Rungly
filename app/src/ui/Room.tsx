@@ -7,14 +7,14 @@ import { ME, OFFLINE, offlineGame } from '../core/offline';
 import { feedback, prefs } from '../core/prefs';
 import { act, busy, closeRoom, hand, history, notice, openRoom, play, refresh, roomError, table } from '../core/room';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
-import { chainPoints, powerScore, score, scoreParts } from '../core/rules';
+import { chainPoints, POWERS, powerScore, score, scoreParts, type PowerKey } from '../core/rules';
 import { cardHidden, hideCard, pushState, turnOn } from '../core/push';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
 import { Avatar, ErrorBox, Icon, RMark, Sheet, Star } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
-import { bestInOrder, ConfirmSheet, GiveUpSheet, isPowerful, LookSheet, PileSheet, PowerBar, powerMove, ShiftSheet, ShopButton, ShopSheet, TakeSheet, type PowerMove } from './Powers';
+import { bestInOrder, ConfirmSheet, GiveUpSheet, ICONS, isPowerful, LookSheet, name as powerName, roomOn, roomPoints, PileSheet, PowerBar, powerMove, ShiftSheet, ShopButton, ShopSheet, TakeSheet, type PowerMove } from './Powers';
 import { QrCode } from './Qr';
 import { Rack } from './Rack';
 
@@ -60,6 +60,7 @@ export function Room({ code }: { code: string }) {
           <span class="small">
             {offline && offlineGame.value ? `${t('botsSubtitle', { level: t(offlineGame.value.setup.level) })} · ` : ''}
             {isPowerful(tbl) ? `${t('modePowerful')} · ` : ''}
+            {isPowerful(tbl) && !round ? `${t('pointsEachRound', { n: roomPoints(tbl) })} · ` : ''}
             {round && <><span class="deck-n" role="img" aria-label={t('deckRange', { n: round.deck_size })}>{round.deck_size}</span>{' · '}</>}
             {targetText(tbl.room.target_score)}{round ? ` · ${t('round')} ${round.number}` : ''}
           </span>
@@ -91,6 +92,17 @@ export function Room({ code }: { code: string }) {
   );
 }
 
+/** The lobby of a Powerful room: the powerups that are on here, before the first deal. */
+function RoomPowers({ tbl }: { tbl: TableView }) {
+  const on = (Object.keys(POWERS) as PowerKey[]).filter((k) => roomOn(tbl, k));
+  return (
+    <div class="room-powers">
+      <span class="label">{t('powerupsHere')}</span>
+      <ul>{on.map((k) => <li key={k}><Icon name={ICONS[k]} />{powerName(k)}</li>)}</ul>
+    </div>
+  );
+}
+
 function Lobby({ tbl, me }: { tbl: TableView; me: string }) {
   const [copied, setCopied] = useState(false);
   const link = `${location.origin}${location.pathname}#/join/${tbl.room.code}`;
@@ -114,7 +126,8 @@ function Lobby({ tbl, me }: { tbl: TableView; me: string }) {
       </div>
       <button type="button" class="btn" onClick={share}><Icon name="share" />{copied ? t('copied') : t('shareLink')}</button>
       <SeatList tbl={tbl} me={me} free={free} />
-      {isPowerful(tbl) && <ShopButton />}
+      {isPowerful(tbl) && <RoomPowers tbl={tbl} />}
+      {isPowerful(tbl) && <ShopButton tbl={tbl} />}
       <span class="spacer" />
       {organizer
         ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => play.deal(tbl.room.code))}>{t('deal')}</button>
@@ -580,7 +593,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         </p>
       )}
       <span class="spacer" />
-      {isPowerful(tbl) && !matchWinner && <ShopButton />}
+      {isPowerful(tbl) && !matchWinner && <ShopButton tbl={tbl} />}
       {matchWinner
         ? <button type="button" class="btn primary" onClick={() => setShowMatch(true)}>{t('matchResult')}</button>
         : <button type="button" class="btn primary" disabled={busy.value || locked} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>}

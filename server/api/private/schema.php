@@ -39,6 +39,10 @@ const SCHEMA = [
             'target_score' => 'SMALLINT UNSIGNED NOT NULL DEFAULT 500',
             // 'classic' or 'powerful' (Jokers and powerups, docs/game-rules.md), chosen when the room is made.
             'mode' => "VARCHAR(10) NOT NULL DEFAULT 'classic'",
+            // Powerful rooms (2026-12-20): power points each round, and the powerups switched off (comma-separated
+            // keys). Old rooms: 10 and none off.
+            'power_points' => 'TINYINT UNSIGNED NOT NULL DEFAULT 10',
+            'powers_off' => "VARCHAR(80) NOT NULL DEFAULT ''",
             'current_round_id' => 'BIGINT UNSIGNED NULL',
             'created_at' => 'DATETIME NOT NULL',
             'closed_at' => 'DATETIME NULL',

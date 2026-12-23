@@ -1,0 +1,7 @@
+{
+  "appId": "com.morysoft.rungly.offline.test",
+  "appName": "Rungly (APK test)",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

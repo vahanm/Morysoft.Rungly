@@ -207,8 +207,10 @@ function push_short(string $text): string
     return preg_match_all('/./us', $text) > 40 ? preg_replace('/^(.{39}).*$/us', '$1', $text) . '…' : $text;
 }
 
-// One message to one token through the FCM HTTP v1 API. Data only: the service worker decides how it looks.
-// The Topic header lets the push service keep only the newest message of a room for a phone that is off.
+// One message to one token through the FCM HTTP v1 API. Web: data only, the service worker decides how it looks; the
+// Topic header lets the push service keep only the newest message of a room for a phone that is off. Android app
+// (android-offline/, 2026-12-21): Android shows the notification itself (one per room, the tag), with the same data
+// for the tap. Each kind of token uses only its own part.
 function fcm_send(string $token, array $data): string
 {
     $settings = firebase_settings();
@@ -217,6 +219,12 @@ function fcm_send(string $token, array $data): string
     $body = ['message' => ['token' => $token, 'webpush' => [
         'headers' => ['TTL' => (string) $kind['ttl'], 'Urgency' => $kind['urgency'], 'Topic' => 'room-' . $data['code']],
         'data' => $data,
+    ], 'android' => [
+        'ttl' => $kind['ttl'] . 's',
+        'priority' => $kind['urgency'] === 'high' ? 'HIGH' : 'NORMAL',
+        'collapse_key' => 'room-' . $data['code'],
+        'data' => $data,
+        'notification' => ['title' => $data['title'], 'body' => $data['body'], 'tag' => 'room-' . $data['code'], 'channel_id' => 'rungly'],
     ]]];
     try {
         [$status, $answer] = (firebase_transport())('POST', $url,

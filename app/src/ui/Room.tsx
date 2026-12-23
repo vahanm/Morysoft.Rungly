@@ -1,3 +1,4 @@
+import { webBase } from '../core/native';
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, prettyCode } from '../core/api';
@@ -105,7 +106,7 @@ function RoomPowers({ tbl }: { tbl: TableView }) {
 
 function Lobby({ tbl, me }: { tbl: TableView; me: string }) {
   const [copied, setCopied] = useState(false);
-  const link = `${location.origin}${location.pathname}#/join/${tbl.room.code}`;
+  const link = `${webBase()}#/join/${tbl.room.code}`;
   const share = async () => {
     if (navigator.share) {
       try { await navigator.share({ title: tbl.room.name, url: link }); return; } catch { /* closed */ }

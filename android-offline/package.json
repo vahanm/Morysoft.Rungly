@@ -1,0 +1,19 @@
+{
+  "name": "rungly-android-offline",
+  "private": true,
+  "description": "Rungly for Android with the whole app inside the APK (test build). docs/android-offline.md",
+  "scripts": {
+    "web": "cd ../app && npx tsc --noEmit && npx vite build --mode android --outDir ../android-offline/www --emptyOutDir",
+    "sync": "npx cap sync android",
+    "apk": "powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.1",
+    "@capacitor/push-notifications": "^6.0.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  }
+}

@@ -1,5 +1,7 @@
 # Push notifications (design, FCM)
 
+The Android APK build (`android-offline/`, 2026-12-21) uses Android's own push with the same server: `docs/android-offline.md`.
+
 Status: **approved 2026-12-14. Server and app built (`server/api/private/push.php`, `app/src/core/push.ts`,
 `app/sw-template.js`). Web Push key set 2026-12-14 (`VITE_FCM_VAPID_KEY`); on the test site since 2.0.24
 (test API and app). Not yet tried on a real device; not in production.** It builds on backend v2 (`backend.md`). The screens are on the Interface canvas,

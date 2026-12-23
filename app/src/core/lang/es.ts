@@ -438,6 +438,7 @@ export const es: Messages = {
   shopOff: "Desactivado en esta sala: {names}.",
   pointsEachRound: "⚡{n} por ronda",
   powerupsHere: "Poderes aquí",
+  nativeVersion: "Las versiones nuevas llegan como actualización de la app",
   err_offline: "Sin conexión. Revisa internet e inténtalo de nuevo.",
   err_room_not_found: "No hay ninguna sala con este código. Compruébalo con el anfitrión o pide el enlace de invitación.",
   err_room_full: "La sala está llena. Pide al anfitrión que cree otra.",

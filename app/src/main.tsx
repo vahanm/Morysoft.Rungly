@@ -11,6 +11,7 @@ import { startPush } from './core/push';
 import { startRouter } from './core/router';
 import { startSession } from './core/session';
 import { startUpdates } from './core/update';
+import { startNativeBack } from './core/native';
 import { App } from './ui/App';
 import { UpdatedToast } from './ui/Settings';
 
@@ -18,4 +19,5 @@ startRouter();
 startSession();
 startUpdates();
 startPush();
+startNativeBack();
 render(<><App /><UpdatedToast /></>, document.getElementById('app')!);

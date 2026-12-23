@@ -438,6 +438,7 @@ export const it: Messages = {
   shopOff: "Disattivato in questa stanza: {names}.",
   pointsEachRound: "⚡{n} per mano",
   powerupsHere: "Poteri qui",
+  nativeVersion: "Le nuove versioni arrivano come aggiornamento dell'app",
   err_offline: "Nessuna connessione. Controlla internet e riprova.",
   err_room_not_found: "Nessuna stanza ha questo codice. Verificalo con chi ospita, o chiedi il link di invito.",
   err_room_full: "La stanza è piena. Chiedi a chi ospita di crearne una nuova.",

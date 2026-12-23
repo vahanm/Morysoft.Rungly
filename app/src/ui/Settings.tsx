@@ -1,3 +1,4 @@
+import { NATIVE } from '../core/native';
 import { useRef, useState } from 'preact/hooks';
 import { signOut } from 'firebase/auth';
 import { api, ApiError } from '../core/api';
@@ -186,6 +187,8 @@ function AppRows() {
         </RowText>
       </>;
     }
+  } else if (NATIVE) {
+    row = <><RowIcon name="tick" tone="done" /><RowText label={label} detail={t('nativeVersion')} /></>;
   } else if (!online.value) {
     row = <><RowIcon name="offline" tone="muted" /><RowText label={label} detail={t('offlineVersion')} /></>;
   } else {

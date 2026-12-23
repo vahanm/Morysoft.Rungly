@@ -436,6 +436,7 @@ export const en = {
   shopOff: 'Switched off in this room: {names}.',
   pointsEachRound: '⚡{n} each round',
   powerupsHere: 'Powerups here',
+  nativeVersion: 'New versions come as an app update',
   err_offline: 'No connection. Check the internet and try again.',
   err_room_not_found: 'No room has this code. Check it with the host, or ask for the invite link.',
   err_room_full: 'The room is full. Ask the host to start a new room.',

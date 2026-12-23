@@ -94,7 +94,11 @@ user's approval before any visible change.
   API writes its live views under `dev/` (config `firebase.root`), and `database.rules.rack-o-dev.json` is today's
   live rules plus read rules for `dev/live`. The user deploys it:
   `firebase deploy --only database --config firebase.database.rack-o-dev.json --project rack-o`.
+- **APK with the whole app (test, 2026-12-20)**: `android-offline/`, `npm run apk` builds a debug-signed APK of the
+  test build that needs no download (`docs/android-offline.md`; studio standard:
+  `Morysoft.Studio/docs/web/android-offline.md`). The web game and the TWA are unchanged.
 - Agents may build and run locally; never deploy to production, publish or change Firebase settings without the user.
 
 ## Docs to keep in sync
-docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md, push.md
+docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md, push.md,
+android-offline.md

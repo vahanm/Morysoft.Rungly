@@ -173,6 +173,7 @@ function test_push_sends_through_fcm_and_forgets_dead_tokens(): void
     assert_same(['TTL' => '86400', 'Urgency' => 'high', 'Topic' => "room-$code"], $message['webpush']['headers']);
     assert_same('turn', $message['webpush']['data']['kind']);
     assert_true(!isset($message['notification']) && !isset($message['webpush']['notification']), 'data only');
+    assert_same(['HIGH', "room-$code", 'turn'], [$message['android']['priority'], $message['android']['notification']['tag'], $message['android']['data']['kind']], 'Android shows it itself');
 }
 
 function test_push_is_off_without_firebase_and_tokens_go_with_the_account(): void

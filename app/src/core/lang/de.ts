@@ -438,6 +438,7 @@ export const de: Messages = {
   shopOff: "In diesem Raum aus: {names}.",
   pointsEachRound: "⚡{n} pro Runde",
   powerupsHere: "Kräfte hier",
+  nativeVersion: "Neue Versionen kommen als App-Update",
   err_offline: "Keine Verbindung. Prüfe das Internet und versuch es noch mal.",
   err_room_not_found: "Zu diesem Code gibt es keinen Raum. Prüfe ihn mit dem Gastgeber oder lass dir den Einladungslink geben.",
   err_room_full: "Der Raum ist voll. Bitte den Gastgeber, einen neuen Raum zu erstellen.",

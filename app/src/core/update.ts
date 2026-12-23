@@ -4,6 +4,7 @@
 // small notice and the Version row in Settings an Update button. Update hands over to it and reloads, and the new
 // version confirms "Updated to {version}". Settings can also look for a new version now, offers the browser's
 // install where it can happen, and Reload game in the installed app. The dev server registers nothing.
+import { NATIVE } from './native';
 import { signal } from '@preact/signals';
 
 export type InstallOption = 'prompt' | 'ios' | 'none';
@@ -117,7 +118,7 @@ export function startUpdates(): void {
   addEventListener('offline', () => { online.value = false; });
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e as InstallPromptEvent; install.value = 'prompt'; });
   addEventListener('appinstalled', () => { installPrompt = null; install.value = 'none'; });
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  if (NATIVE || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   if (document.readyState === 'complete') void register().catch(() => undefined);
   else addEventListener('load', () => void register().catch(() => undefined), { once: true });
 }

@@ -38,7 +38,9 @@ Not done: a monochrome small icon (Android shows the app icon in the status bar)
 ## Build
 From `android-offline/`: `npm install` once, then `npm run apk` (`build.ps1`: web build, `cap sync`, Gradle with
 Java 17 and SDK platform 36 from `%LOCALAPPDATA%`). Output: `android-offline/release/rungly-apk-test-{version}.apk`,
-debug-signed so it installs on any phone (not for a store). Install: `adb install -r` or copy it to the phone.
+debug-signed so it installs on any phone (not for a store). Testers download it from
+`studio.mory-soft.com/dev/`: after a new build, set the version in `Morysoft.Studio/site/data/games.test.json` and
+run `npm run deploy:test` in `Morysoft.Studio/site/`. Install: `adb install -r` or copy it to the phone.
 
 ## Not done yet (before a store release this way)
 - A signed release build (AAB) with the user's keystore, its own package id and store listing.

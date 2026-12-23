@@ -20,6 +20,8 @@
 - **Privacy** (waits until publishing is planned; the user, 2026-12-14): the new app has no Firebase Analytics; account deletion; privacy policy,
   terms, support and delete-data pages; store data-safety answers (accounts and gameplay data leave the device).
 - Make the GitHub repo private.
+- **Android app**: choose what goes to the store, the whole app (`android-offline/`) or a TWA; for the whole app, the
+  steps in `android-offline.md` ("Not done yet").
 
 ## Moving to the studio rules (backlog)
 - Web stack (`Morysoft.Studio/docs/web/`): TypeScript, Preact, hash routing, PWA (decided 2026-12-13).

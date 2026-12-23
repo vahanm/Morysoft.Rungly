@@ -4,7 +4,7 @@ The Android APK build (`android-offline/`, 2026-12-21) uses Android's own push w
 
 Status: **approved 2026-12-14. Server and app built (`server/api/private/push.php`, `app/src/core/push.ts`,
 `app/sw-template.js`). Web Push key set 2026-12-14 (`VITE_FCM_VAPID_KEY`); on the test site since 2.0.24
-(test API and app). Not yet tried on a real device; not in production.** It builds on backend v2 (`backend.md`). The screens are on the Interface canvas,
+(test API and app); notifications arrive on Android Chrome (2026-12-15). Not in production.** It builds on backend v2 (`backend.md`). The screens are on the Interface canvas,
 row "Push notifications" (approved 2026-12-14).
 
 ## Goal
@@ -169,8 +169,7 @@ Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest
 
 ## Build order
 1. Server: table, column, `push.php`, the two endpoints, tests (`npm run test:server`). **Done 2026-12-14.**
-2. App: `push.ts`, service worker handlers, the Settings group and the room card. **Done 2026-12-14** (not tried
-   with a real key yet).
+2. App: `push.ts`, service worker handlers, the Settings group and the room card. **Done 2026-12-14.**
 3. Test on `studio.mory-soft.com/rungly/dev/` with two devices: desktop Chrome, Android Chrome, iOS Home Screen.
 4. Android shell: notification delegation, when `android/` is made.
 5. Privacy page, data-safety form, `credits.md` (no new library: `firebase/messaging` is part of `firebase`).

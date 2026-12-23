@@ -5,8 +5,8 @@ standards, git, versioning) and its `docs/`. Read them first; this file adds the
 the two disagree.
 
 > Status (2026-12-13): an online multiplayer card game for 2–4 players. React web app (branch `vite`) on Firebase
-> Hosting, with a PHP API on `rack-o.mory-soft.com` that runs every move. Joined the studio 2026-12-13; not yet
-> moved to the studio rules (`docs/planned.md`). **"Rack-O" is another publisher's trademarked card game**: the
+> Hosting, with a PHP API on `rack-o.mory-soft.com` that runs every move. Joined the studio 2026-12-13. The
+> new app (`app/`, backend v2 in `server/`) is on the test site since 2026-12-14; what is left: `docs/planned.md`. **"Rack-O" is another publisher's trademarked card game**: the
 > game's own name is **Rungly** (chosen 2026-12-14, after web checks; an official trademark search is still due
 > before release). The repo and the test path were renamed on 2026-12-14; the 2023 game, the Firebase project and the test database still say `rack-o`; the rules
 > text and the scoring wording must be our own.
@@ -31,7 +31,8 @@ the two disagree.
 Players arrange 10 numbered cards from low to high. On a turn a player swaps one rack card for the top discard, or
 draws from the deck and either swaps the drawn card in or discards it. A round ends when a rack is fully in order;
 round scores add up over a match to 500 (`docs/game-rules.md`). Rooms with an invite link and QR code, email
-login. React 19 + Vite 7 (JavaScript), Firebase Auth and Realtime Database, PHP game API. Web only.
+login. React 19 + Vite 7 (JavaScript), Firebase Auth and Realtime Database, PHP game API. That is the live game; the new
+app is Preact + TypeScript with backend v2, and has an Android test build (`docs/architecture.md`).
 
 ## Architecture
 `docs/architecture.md`. In short:
@@ -43,7 +44,7 @@ login. React 19 + Vite 7 (JavaScript), Firebase Auth and Realtime Database, PHP 
   PHP interface.
 - The rules live on the server (`api-actions.php`, `functions.php`); the client only shows state and sends actions.
   The scoring exists twice (PHP `score()` and `src/utils/scoring.js`): change both together.
-- **Next backend (approved 2026-12-13, not built): `docs/backend.md`.** MariaDB + PHP on the studio host is the
+- **Backend v2 (`server/`, on the test site since 2026-12-14, not in production): `docs/backend.md`.** MariaDB + PHP on the studio host is the
   master copy; Firebase Realtime Database only carries live views written by PHP; login stays Firebase Auth. New
   server work follows that design, not the 2023 API.
 

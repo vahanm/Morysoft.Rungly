@@ -3,9 +3,9 @@
 Status: **design approved 2026-12-13; being built on `main` (on `feature/backend-v2` until 2026-12-14).** Done: the tables
 (`server/api/private/schema.php`), the rules module (`rules.php`), the API endpoints (`server/api/v1/`, service in
 `game.php`, views in `live.php`), the Firebase writer and account deletion (`firebase.php`), the database rules
-(`database.rules.json`), with tests (`npm run test:server`). Not built: the app, the import. Not deployed anywhere;
-the rules are not deployed either. The running game still uses
-the 2023 API (`architecture.md`).
+(`database.rules.json`), with tests (`npm run test:server`), and the app (`app/`). On the test site since 2026-12-14
+(`studio.mory-soft.com/rungly/dev/`); not in production, where the live game still uses the 2023 API
+(`architecture.md`). No import of the old data (the user's decision, 2026-12-14).
 Decisions behind it: `decisions.md` (2026-12-13).
 
 ## Principle

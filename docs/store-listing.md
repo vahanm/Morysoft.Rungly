@@ -1,6 +1,7 @@
 # Store listing
 
-None yet: the game is web only and has no store listing. Name: **Rungly** (2026-12-14); possible store name
+None yet: the game has no store listing. An Android test build exists (`android-offline.md`); whether the store gets
+it or a TWA is not decided. Name: **Rungly** (2026-12-14); possible store name
 "Rungly: Number Card Game" (≤ 30 characters). Fill this from `Morysoft.Studio/docs/stores.md` after the official
 trademark search (`planned.md`).
 

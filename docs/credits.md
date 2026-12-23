@@ -18,6 +18,8 @@ Framer Motion (MIT); lucide-react (ISC); clsx (MIT); tailwind-merge (MIT).
 PHP: `google-api-php-client-main` (Apache-2.0) for the service-account token.
 New app (`app/`): Preact, @preact/signals (MIT); Vite, @preact/preset-vite (MIT); Firebase JS SDK (Apache-2.0);
 @fontsource/inter, @fontsource/outfit (SIL OFL 1.1); qrcode-generator 1.5 by Kazuhiko Arase (MIT) for the lobby QR code.
+Android build (`android-offline/`): Capacitor core, CLI, Android, App and Push Notifications (MIT); AndroidX and Firebase
+Cloud Messaging (Apache-2.0).
 Game sounds are tones made in code (Web Audio), not recordings. The build writes `licenses.txt` (About, "Open-source
 licences") from the licence files of every package it bundles.
 

@@ -5,6 +5,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-23 | The Android build with the whole app inside becomes a studio standard beside the TWA; new projects choose | active | The user's request; `Morysoft.Studio/docs/web/android-offline.md` |
 | 2026-12-20 | A test Android build with the whole app inside (`android-offline/`, Capacitor), beside the web game and the TWA | testing | The user wants store releases to show updates; the TWA stays for the web version |
 | 2026-12-20 | A Joker never takes a number already in the rack; a Joker no number fits shows an error | active | The user's report: 37, Joker, 38 showed as 37, 37, 38 |
 | 2026-12-20 | Powerful rooms have no Everyone sees settings (all off); seeing more is to come as powerups | active | The user's request |

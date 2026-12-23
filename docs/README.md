@@ -3,9 +3,10 @@
 | File | Holds |
 |---|---|
 | [game-rules.md](game-rules.md) | The rules as the server runs them, scoring, and known rule issues |
-| [architecture.md](architecture.md) | React app, PHP game API, Firebase data, actions, known technical issues |
-| [backend.md](backend.md) | Approved backend v2 (not built): MariaDB tables, Firebase live layout and rules, API, move flow |
-| [push.md](push.md) | Push notifications with FCM: design (approved), server and app on the test site, not yet tried on a device |
+| [architecture.md](architecture.md) | The new app and backend v2 (test site), and the live React app with the 2023 API |
+| [backend.md](backend.md) | Backend v2 (on the test site): MariaDB tables, Firebase live layout and rules, API, move flow |
+| [push.md](push.md) | Push notifications with FCM: design, server and app, on the test site (web and the Android build) |
+| [android-offline.md](android-offline.md) | The Android test build with the whole app inside: how it works, build, what a store release needs |
 | [design.md](design.md) | Look as built: theme tokens, fonts, screens, components |
 | [decisions.md](decisions.md) | Dated decisions with reasons |
 | [planned.md](planned.md) | Not built yet: moving to the studio rules, fixes, ideas |
@@ -14,6 +15,7 @@
 
 ## Keeping them true
 - A change to a rule, the scoring, an API action or the data shape updates `game-rules.md` or `architecture.md` in the
-  same commit. Scoring lives twice (PHP `score()` in `functions.php`, `src/utils/scoring.js`): change both.
+  same commit. Rules live twice, change both: `server/api/private/rules.php` and
+  `app/src/core/rules.ts` (live game: PHP `score()` in `functions.php` and `src/utils/scoring.js`).
 - A decision goes to `decisions.md` with its date and reason; `AGENTS.md` keeps one line for it.
 - A new asset, font, icon set or library goes to `credits.md`.

@@ -1,8 +1,28 @@
 # Architecture
 
-This file describes the game **as built today**. The approved next backend (MariaDB as the master copy, Firebase as
-the live channel only, Firebase login kept) is designed in [backend.md](backend.md); it fixes the known technical
-issues below. When it is built, this file is rewritten from it.
+Two versions exist side by side: the **new app** (`app/` with backend v2 in `server/`), on the test site since
+2026-12-14, and the **live game** (the React app with the 2023 PHP API) at rack-o.web.app, until the new one replaces it.
+
+# New app (test site)
+
+```
+Web: studio.mory-soft.com/rungly/dev/ ─┐
+Android APK (the same app inside)     ─┴─ POST /rungly/dev/api/v1/ (Firebase ID token) ─► PHP ─► MariaDB (master copy)
+   ▲ live reads: dev/live/… ◄── Firebase Realtime Database ◄── one PATCH per change ──────┘
+```
+
+- **App (`app/`)**: Preact + TypeScript + Vite, `@preact/signals`. `src/core/` holds the logic without screens: `api.ts`
+  (API calls), `session.ts` and `firebase.ts` (login), `room.ts` (live views), `rules.ts` and `bots.ts` (games with bots,
+  on the device), `push.ts`, `update.ts` and `sw-template.js` (offline and web updates), `lang/` (six languages).
+  `src/ui/` holds the screens.
+- **Server (`server/api/`)**: one file per endpoint in `v1/`; in `private/`: `rules.php` (the rules), `game.php` (rooms
+  and moves), `live.php` (what each player may see), `firebase.php`, `push.php`, `schema.php`. Design, tables and API:
+  [backend.md](backend.md). `rules.php` and `app/src/core/rules.ts` are the same rules: change both together.
+- **Android build (`android-offline/`)**: Capacitor carries the built app inside the APK; `src/core/native.ts` is the only
+  part that knows about it. [android-offline.md](android-offline.md).
+- **Notifications**: FCM, web push and Android's own. [push.md](push.md).
+
+# Live game (React app and the 2023 API)
 
 ```
 Browser (React app, rack-o.web.app)
@@ -48,13 +68,14 @@ Browser (React app, rack-o.web.app)
   `closed_cards`, `open_cards`, `player_cards {uid: [10 numbers]}`, `new_card`, `winner`), `history [games]`, `sets`.
 - `players/{uid}`: `player_name`, `player_emoji`.
 - `emoji`: list of `{code, src}` for profile pictures (`emoji.json` in the repo is a copy).
-- The database rules are not in this repo (Firebase console only).
+- The live database's rules are managed in Firebase; `database.rules.rack-o-dev.json` is a copy of them plus the read
+  rules for the test build's `dev/live` (AGENTS.md).
 
 ## Hosting
 - `firebase.json`: Hosting serves `dist/` with every path rewritten to `index.html`. `.firebaserc`: project `rack-o`.
 - `vite.config.js`: React plugin, `server.host: true`, vendor/firebase/ui chunks.
 
-## Known technical issues
+## Known technical issues (live game; backend v2 fixes the API ones)
 - **The API trusts the `player` parameter**: it does not check a Firebase ID token, so anyone who knows a uid and a
   room id can move for that player. Fix before any release (send the ID token, verify it in PHP).
 - Every client can read every rack and the deck order from the database; the room settings only hide them in the UI.

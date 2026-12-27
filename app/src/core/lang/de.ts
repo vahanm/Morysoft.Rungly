@@ -170,6 +170,25 @@ export const de: Messages = {
   bot: "Bot",
   joinNextRound: "Du hast einen Platz. Eine Reihe bekommst du, wenn die nächste Runde ausgeteilt wird.",
 
+  // Two on this device
+  playTwo: "Zu zweit an diesem Gerät",
+  playsFirstLabel: "Beginnt",
+  playsSecondLabel: "Spielt danach",
+  playerN: "Spieler {n}",
+  howSit: "Wie ihr sitzt",
+  sitFace: "Gegenüber",
+  sitSide: "Nebeneinander",
+  sitFaceNote: "Legt das Gerät flach zwischen euch. Jede Reihe zeigt zu ihrem Spieler.",
+  sitSideNote: "Setzt euch nebeneinander. Beide Reihen stehen aufrecht.",
+  duoNote: "Beide Reihen sind offen: Ihr seht die Karten des anderen. Kein Internet nötig.",
+  duoReplaceInfo: "Das Spiel von {names} auf diesem Gerät endet.",
+  duoDraw: "Zieh, oder tippe auf einen Platz für die {n}.",
+  duoPlace: "Tippe auf einen Platz für die {n}",
+  duoReady: "Bereit für Runde {n}",
+  duoReadyMatch: "Bereit für eine neue Partie",
+  duoWaiting: "Warten auf {name}",
+  gameMenu: "Spielmenü",
+
   // Round and match details
   inTurns: "Reihe sortiert in {n} Zügen",
   inOneTurn: "Reihe sortiert in 1 Zug",

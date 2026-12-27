@@ -170,6 +170,25 @@ export const hy: Messages = {
   bot: "Բոտ",
   joinNextRound: "Տեղը քոնն է։ Շարք կստանաս, երբ բաժանվի հաջորդ ռաունդը։",
 
+  // Two on this device
+  playTwo: "Երկուսով այս սարքում",
+  playsFirstLabel: "Առաջինն է քայլում",
+  playsSecondLabel: "Երկրորդն է քայլում",
+  playerN: "Խաղացող {n}",
+  howSit: "Ինչպես եք նստած",
+  sitFace: "Դեմ դիմաց",
+  sitSide: "Կողք կողքի",
+  sitFaceNote: "Սարքը դրեք ձեր միջև։ Ամեն շարք ուղղված է իր խաղացողին։",
+  sitSideNote: "Նստեք կողք կողքի։ Երկու շարքն էլ ուղիղ են։",
+  duoNote: "Երկու շարքն էլ բաց են. տեսնում եք իրար քարտերը։ Համացանց պետք չէ։",
+  duoReplaceInfo: "Այս սարքում {names} խաղը կավարտվի։",
+  duoDraw: "Վերցրու կապուկից կամ հպիր տողին՝ {n}-ը դնելու համար։",
+  duoPlace: "Հպիր տողին՝ {n}-ի համար",
+  duoReady: "Պատրաստ եմ {n}-րդ ռաունդին",
+  duoReadyMatch: "Պատրաստ եմ նոր մրցախաղի",
+  duoWaiting: "Սպասում ենք՝ {name}",
+  gameMenu: "Խաղի ընտրացանկ",
+
   // Round and match details
   inTurns: "Շարքը կարգավորվեց {n} քայլում",
   inOneTurn: "Շարքը կարգավորվեց 1 քայլում",

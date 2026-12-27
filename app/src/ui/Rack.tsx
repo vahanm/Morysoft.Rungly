@@ -58,7 +58,7 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
         const inner = (
           <>
             <span class="mark" style={{ visibility: hidden === i || (Array.isArray(hidden) && hidden.includes(i)) ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${at.toFixed(3)})` }}>
-              <i />{stuck ? <b class="joker stuck"><Star class="alone" /></b> : free ? <b class="joker hint"><Star />{shown}</b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
+              <i />{stuck ? <b class="joker stuck"><Star class="alone" /></b> : free ? <b class="joker hint"><Star />{shown}</b> : joker ? <b class="joker"><Star />{card}</b> : <b class={card === 6 || card === 9 ? 'six-nine' : undefined}>{card}</b>}<i />
             </span>
             {up && <span class="bridge" aria-hidden="true" />}
           </>

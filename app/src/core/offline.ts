@@ -3,6 +3,7 @@
 // so the table and the round-over screens are the online ones. Saved in localStorage after every move.
 import { signal } from '@preact/signals';
 import { botMove, type Level } from './bots';
+import { devSort } from './dev';
 import { prefs } from './prefs';
 import { applyMove, deal, matchWinner, nextPlayer, roundScores, RuleError, type Move, type Round } from './rules';
 import type { HandView, HistoryView, RoomState, TableView } from './types';
@@ -61,16 +62,7 @@ export function gameTitle(g: SavedGame): string {
 }
 
 function dealRound(g: SavedGame, first: string): SavedGame {
-  const round = deal(g.seats, seed(), first);
-  if (prefs.value.dev && prefs.value.devSorted) {
-    // Developer option: each rack sorted, then two cards swapped, so a round ends in a few turns.
-    for (const uid of round.players) {
-      const rack = [...round.racks[uid]!].sort((a, b) => a - b);
-      const i = Math.floor(Math.random() * (rack.length - 1));
-      [rack[i], rack[i + 1]] = [rack[i + 1]!, rack[i]!];
-      round.racks[uid] = rack;
-    }
-  }
+  const round = devSort(deal(g.seats, seed(), first));
   return { ...g, round, first, turns: {}, last: null };
 }
 

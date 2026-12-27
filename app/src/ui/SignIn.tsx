@@ -5,6 +5,7 @@ import { t } from '../core/messages';
 import { go, sheet } from '../core/router';
 import { BotSetupSheet, OfflineCard, PlayWithBots, ReplaceBotsSheet } from './Bots';
 import { ErrorBox, Icon } from './common';
+import { DuoCard, DuoSetupSheet, PlayTwo, ReplaceDuoSheet } from './Duo';
 
 export function SignInForm() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -80,12 +81,16 @@ export function SignIn() {
       <SignInForm />
       <div class="or" aria-hidden="true"><span />{t('or')}<span /></div>
       <OfflineCard />
+      <DuoCard />
       <PlayWithBots label={t('playWithBotsNoAccount')} />
+      <PlayTwo />
       <span class="spacer" />
       <SignInFooter />
       <p class="banner">{t('testBuild', { v: __APP_VERSION__ })}</p>
       {sheet.value === 'bots' && <BotSetupSheet />}
       {sheet.value === 'replace-bots' && <ReplaceBotsSheet />}
+      {sheet.value === 'duo' && <DuoSetupSheet />}
+      {sheet.value === 'replace-duo' && <ReplaceDuoSheet />}
     </main>
   );
 }

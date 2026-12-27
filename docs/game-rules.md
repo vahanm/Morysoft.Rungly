@@ -45,7 +45,7 @@ default since 2026-12-16 (the organizer turns them on in New room; an API call w
 
 ## Game modes (new app and backend v2, 2026-12-15)
 A room is made as **Classic** (the rules above) or **Powerful**; since 2026-12-20 New room offers Powerful first and
-chosen. Games with bots are always Classic.
+chosen. Games with bots and Two on this device (2026-12-27: two players, open racks) are always Classic.
 
 **Jokers.** A Powerful deck adds 2 Jokers (stored as cards 101 and 102). A Joker counts as whatever number fits
 between its neighbours: for scoring and for winning the rules try every value from 1 to the deck's top card and keep

@@ -4,8 +4,9 @@ import { signal } from '@preact/signals';
 //   #/              rooms                #/room/{code}    a room (lobby, table, round over)
 //   #/join/{code}   invite link          #/settings       settings
 //   #/offline       the game with bots   #/rules          how to play
-//   #/about         about and credits
+//   #/about         about and credits    #/duo            two players on this device
 export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave' | 'bots' | 'replace-bots' | 'end-game' | 'language'
+  | 'duo' | 'replace-duo' | 'duo-menu' | 'end-duo'
   | 'shop' | 'pile' | 'take' | 'look' | 'p-shift' | 'p-shuffle' | 'p-redeal' | 'p-second' | 'p-giveup';
 
 const hashNow = () => location.hash || '#/';

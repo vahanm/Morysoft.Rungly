@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { api, ApiError, cleanCode } from '../core/api';
 import { t } from '../core/messages';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
+import { duoGame } from '../core/duo';
 import { offlineGame } from '../core/offline';
 import { online, rooms } from '../core/session';
 import { applyUpdate, noticeHidden, updateReady, updateState } from '../core/update';
@@ -9,6 +10,7 @@ import { POWER_BUDGET, POWER_LIMITS, POWER_POINTS_MIN, POWERS, powerPointsMax, t
 import type { RoomListItem } from '../core/types';
 import { BotSetupSheet, OfflineCard, PlayWithBots, ReplaceBotsSheet } from './Bots';
 import { Bolt, ErrorBox, Icon, Sheet } from './common';
+import { DuoCard, DuoSetupSheet, PlayTwo, ReplaceDuoSheet } from './Duo';
 import { ICONS, name as powerName, whenKey } from './Powers';
 import { QrScanner, canScan } from './Qr';
 
@@ -44,10 +46,12 @@ export function Rooms({ current }: { current?: string } = {}) {
         <button type="button" class="btn" disabled={off} onClick={() => openSheet('join')}><Icon name="enter" />{t('joinWithCode')}</button>
       </div>
       <PlayWithBots primary={off} />
-      {offlineGame.value && (
+      <PlayTwo />
+      {(offlineGame.value || duoGame.value) && (
         <>
           <h2>{t('onThisDevice')}</h2>
           <OfflineCard />
+          <DuoCard />
         </>
       )}
       <h2>{t('yourRooms')}</h2>
@@ -74,6 +78,8 @@ export function Rooms({ current }: { current?: string } = {}) {
       {sheet.value === 'join' && <JoinSheet />}
       {sheet.value === 'bots' && <BotSetupSheet />}
       {sheet.value === 'replace-bots' && <ReplaceBotsSheet />}
+      {sheet.value === 'duo' && <DuoSetupSheet />}
+      {sheet.value === 'replace-duo' && <ReplaceDuoSheet />}
     </main>
   );
 }

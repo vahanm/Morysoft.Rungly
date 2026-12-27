@@ -12,7 +12,7 @@ Android APK (the same app inside)     ─┴─ POST /rungly/dev/api/v1/ (Fireba
 ```
 
 - **App (`app/`)**: Preact + TypeScript + Vite, `@preact/signals`. `src/core/` holds the logic without screens: `api.ts`
-  (API calls), `session.ts` and `firebase.ts` (login), `room.ts` (live views), `rules.ts` and `bots.ts` (games with bots,
+  (API calls), `session.ts` and `firebase.ts` (login), `room.ts` (live views), `duo.ts` (two players on this device, `ui/Duo.tsx`), `rules.ts` and `bots.ts` (games with bots,
   on the device), `push.ts`, `update.ts` and `sw-template.js` (offline and web updates), `lang/` (six languages).
   `src/ui/` holds the screens.
 - **Server (`server/api/`)**: one file per endpoint in `v1/`; in `private/`: `rules.php` (the rules), `game.php` (rooms

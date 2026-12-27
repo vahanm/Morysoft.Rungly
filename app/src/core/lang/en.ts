@@ -168,6 +168,25 @@ export const en = {
   bot: 'Bot',
   joinNextRound: 'You have a seat. You get a rack when the next round is dealt.',
 
+  // Two on this device
+  playTwo: "Two on this device",
+  playsFirstLabel: "Plays first",
+  playsSecondLabel: "Plays second",
+  playerN: "Player {n}",
+  howSit: "How you sit",
+  sitFace: "Face to face",
+  sitSide: "Side by side",
+  sitFaceNote: "Lay the device flat between you. Each rack faces its own player.",
+  sitSideNote: "Sit next to each other. Both racks are upright.",
+  duoNote: "Both racks stay open, so you see each other's cards. No internet needed.",
+  duoReplaceInfo: "The game of {names} on this device ends.",
+  duoDraw: "Draw, or tap a row to take the {n}.",
+  duoPlace: "Tap a row for the {n}",
+  duoReady: "Ready for round {n}",
+  duoReadyMatch: "Ready for a new match",
+  duoWaiting: "Waiting for {name}",
+  gameMenu: "Game menu",
+
   // Round and match details
   inTurns: 'Rack in order in {n} turns',
   inOneTurn: 'Rack in order in 1 turn',

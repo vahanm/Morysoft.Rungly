@@ -170,6 +170,25 @@ export const it: Messages = {
   bot: "Bot",
   joinNextRound: "Hai un posto. Ricevi una fila quando viene distribuita la mano successiva.",
 
+  // Two on this device
+  playTwo: "In due su questo dispositivo",
+  playsFirstLabel: "Gioca per primo",
+  playsSecondLabel: "Gioca per secondo",
+  playerN: "Giocatore {n}",
+  howSit: "Come siete seduti",
+  sitFace: "Faccia a faccia",
+  sitSide: "Fianco a fianco",
+  sitFaceNote: "Appoggia il dispositivo tra voi. Ogni fila è rivolta al suo giocatore.",
+  sitSideNote: "Sedetevi vicini. Entrambe le file sono dritte.",
+  duoNote: "Le due file restano scoperte: vedete le carte dell'altro. Non serve internet.",
+  duoReplaceInfo: "La partita di {names} su questo dispositivo finisce.",
+  duoDraw: "Pesca, o tocca un posto per mettere il {n}.",
+  duoPlace: "Tocca un posto per il {n}",
+  duoReady: "Pronto per la mano {n}",
+  duoReadyMatch: "Pronto per una nuova partita",
+  duoWaiting: "In attesa di {name}",
+  gameMenu: "Menu di gioco",
+
   // Round and match details
   inTurns: "Fila in ordine in {n} turni",
   inOneTurn: "Fila in ordine in 1 turno",

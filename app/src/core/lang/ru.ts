@@ -170,6 +170,25 @@ export const ru: Messages = {
   bot: "Бот",
   joinNextRound: "Место за вами. Ряд вы получите, когда раздадут следующий раунд.",
 
+  // Two on this device
+  playTwo: "Вдвоём на этом устройстве",
+  playsFirstLabel: "Ходит первым",
+  playsSecondLabel: "Ходит вторым",
+  playerN: "Игрок {n}",
+  howSit: "Как вы сидите",
+  sitFace: "Друг напротив друга",
+  sitSide: "Рядом",
+  sitFaceNote: "Положите устройство между собой. Каждый ряд повёрнут к своему игроку.",
+  sitSideNote: "Сядьте рядом. Оба ряда расположены прямо.",
+  duoNote: "Оба ряда открыты: вы видите карты друг друга. Интернет не нужен.",
+  duoReplaceInfo: "Игра {names} на этом устройстве закончится.",
+  duoDraw: "Возьмите из колоды или нажмите на место для {n}.",
+  duoPlace: "Нажмите на место для {n}",
+  duoReady: "К раунду {n} готов",
+  duoReadyMatch: "К новому матчу готов",
+  duoWaiting: "Ждём: {name}",
+  gameMenu: "Меню игры",
+
   // Round and match details
   inTurns: "Ряд собран за ходов: {n}",
   inOneTurn: "Ряд собран за 1 ход",

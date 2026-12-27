@@ -4,6 +4,7 @@ import { OFFLINE } from '../core/offline';
 import { route } from '../core/router';
 import { user } from '../core/session';
 import { About } from './About';
+import { Duo } from './Duo';
 import { Room } from './Room';
 import { JoinLink, Rooms } from './Rooms';
 import { Rules } from './Rules';
@@ -27,9 +28,10 @@ export function App() {
   const hash = route.value;
   const wide = useWide();
   const join = /^#\/join\/([A-Za-z0-9 -]+)$/.exec(decodeURIComponent(hash));
-  // Open without an account: how to play, settings and the game with bots.
+  // Open without an account: how to play, settings and the games on this device.
   if (hash === '#/rules') return <Rules />;
   if (hash === '#/about') return <About />;
+  if (hash === '#/duo') return <Duo />;
   if (hash === '#/offline') {
     return user.value && wide ? <div class="wide-split"><Rooms current={OFFLINE} /><Room code={OFFLINE} /></div> : <Room code={OFFLINE} />;
   }

@@ -45,7 +45,16 @@ default since 2026-12-16 (the organizer turns them on in New room; an API call w
 
 ## Game modes (new app and backend v2, 2026-12-15)
 A room is made as **Classic** (the rules above) or **Powerful**; since 2026-12-20 New room offers Powerful first and
-chosen. Games with bots and Two on this device (2026-12-27: two players, open racks) are always Classic.
+chosen. Games with bots are always Classic. Two on this device (2026-12-27: two players, open racks) offers both, with
+Powerful first and chosen.
+
+**Powerful for two on this device (2026-12-27).** The Powerful rules below for 2 players, with these differences:
+- 5, 10, 15 or 20 power points each round (10 by default); each player picks on their own half before the first round and
+  after every round, and the picks are kept.
+- No Look (the racks are open) and no Take a card.
+- Peek costs 2 instead of 4 and only counts when both players buy it: then the deck's top card lies face up for both all
+  round. The round can't be dealt while only one of them has it.
+- The other prices, limits and the scoring are the rooms' own. Powerups are used on the table, without dialogs.
 
 **Jokers.** A Powerful deck adds 2 Jokers (stored as cards 101 and 102). A Joker counts as whatever number fits
 between its neighbours: for scoring and for winning the rules try every value from 1 to the deck's top card and keep

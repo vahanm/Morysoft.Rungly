@@ -256,7 +256,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 
 ### Rules module
 
-The app keeps a line-by-line copy in `app/src/core/rules.ts` for games with bots on the device (no server): change
+The app keeps a line-by-line copy in `app/src/core/rules.ts` for games on the device (bots, and two players on one device; without Look and Take a card; no server): change
 both together; `app/tests/rules.test.ts` repeats the server's rule tests (`cd app; npm test`).
 `server/api/private/rules.php` (namespace `Rungly\Rules`): pure functions, no database, HTTP or clock.
 - `deal(players, seed, first)`: shuffle with the seed, 10 cards each in seat order, one discard, the rest the deck.

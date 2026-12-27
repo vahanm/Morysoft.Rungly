@@ -80,7 +80,7 @@ export function CardFace({ value, look = 'face', label, class: cls = '' }: { val
 }
 
 /** The corners of an open card: its number, or the Joker's star (Powerful mode) with a large star in the middle. */
-function CardMarks({ value }: { value: number | null }) {
+export function CardMarks({ value }: { value: number | null }) {
   if (value !== null && value > 100) return <><b><Star /></b><Star class="mid" /><small><Star /></small></>;
   // 6 and 9: underlined on a table read from two sides (.duo).
   const cls = value === 6 || value === 9 ? 'six-nine' : undefined;

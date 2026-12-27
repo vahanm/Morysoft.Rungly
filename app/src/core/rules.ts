@@ -1,5 +1,5 @@
-// The game rules for games on this device (play with bots): a line-by-line copy of server/api/private/rules.php,
-// pure and deterministic like it. Online games never use this; the server's copy decides them. Change both together,
+// The game rules for games on this device (bots, two players): a copy of server/api/private/rules.php, pure and
+// deterministic like it. Look and Take a card are missing: no game on this device has them. Online games never use this; the server's copy decides them. Change both together,
 // and keep app/tests/rules.test.ts in step with server/tests/rules_test.php.
 
 export const RACK_SIZE = 10;
@@ -29,8 +29,10 @@ export const PILE_REACH = 3;
 export const WIN_BONUS = 25;
 export const isJoker = (card: number) => card > 100;
 
-export type MoveType = 'draw' | 'swap' | 'discard';
+export type MoveType = 'draw' | 'swap' | 'discard' | 'redraw' | 'shuffle' | 'redeal' | 'shift' | 'pile' | 'give_up';
 export type Source = 'deck' | 'bottom' | 'drawn' | 'discard';
+/** What a player holds this round; in_order: a stamp of when their rack got in order (Last chance). */
+export type PowerBag = Partial<Record<PowerKey, number>> & { in_order?: number };
 export interface Round {
   players: string[];
   seed: number;
@@ -42,8 +44,15 @@ export interface Round {
   racks: Record<string, number[]>;
   move_no: number;
   winner: string | null;
+  /** Powerful mode only. */
+  powers?: Record<string, PowerBag>;
+  moved?: Record<string, boolean>;
+  redrawn?: boolean;
 }
-export type Move = { type: 'draw' } | { type: 'discard' } | { type: 'swap'; source: 'drawn' | 'discard'; slot: number };
+export type Move = { type: 'draw' } | { type: 'discard' } | { type: 'swap'; source: 'drawn' | 'discard'; slot: number }
+  // Powerful mode, each uses a powerup (rules.php apply_move). index: the discard that far under the top one.
+  | { type: 'redraw' } | { type: 'shuffle' } | { type: 'redeal' } | { type: 'give_up' }
+  | { type: 'shift'; slot: number; slot2: number } | { type: 'pile'; index: number; slot: number };
 export interface MoveRecord {
   uid: string; type: MoveType; source: Source | null; slot: number | null; card_in: number | null; card_out: number | null; move_no: number;
 }
@@ -80,16 +89,36 @@ export function shuffleCards(cards: number[], seed: number): number[] {
   return out;
 }
 
-export function deal(players: string[], seed: number, first: string | null = null): Round {
+/** powers (Powerful mode): what each player bought; the deck gets the Jokers. */
+export function deal(players: string[], seed: number, first: string | null = null, powers: Record<string, PowerBag> | null = null): Round {
   const size = deckSize(players.length);
   if (players.some((uid) => typeof uid !== 'string' || uid === '')) throw new RuleError('bad_player');
   if (new Set(players).size !== players.length) throw new RuleError('bad_player');
   if (first !== null && !players.includes(first)) throw new RuleError('bad_player');
-  const cards = shuffleCards(Array.from({ length: size }, (_, i) => i + 1), seed);
+  const numbers = Array.from({ length: size }, (_, i) => i + 1);
+  const cards = shuffleCards(powers ? [...numbers, ...JOKERS] : numbers, seed);
   const racks: Record<string, number[]> = {};
   for (const uid of players) racks[uid] = cards.splice(0, RACK_SIZE);
   const discards = cards.splice(0, 1);
-  return { players: [...players], seed, status: 'playing', turn: first ?? players[0]!, deck: cards, discards, drawn: null, racks, move_no: 0, winner: null };
+  const round: Round = { players: [...players], seed, status: 'playing', turn: first ?? players[0]!, deck: cards, discards, drawn: null, racks, move_no: 0, winner: null };
+  if (powers) {
+    round.powers = Object.fromEntries(players.map((uid) => [uid, { ...powers[uid] }]));
+    round.moved = Object.fromEntries(players.map((uid) => [uid, false]));
+    round.redrawn = false;
+  }
+  return round;
+}
+
+function checkSlot(slot: number): number {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= RACK_SIZE) throw new RuleError('bad_slot');
+  return slot;
+}
+
+/** Uses one of the player's powerups (an all-round one stays). Changes the round it gets. */
+function usePower(round: Round, uid: string, key: PowerKey): void {
+  const left = round.powers?.[uid]?.[key] ?? 0;
+  if (left < 1) throw new RuleError('no_power');
+  if (!ROUND_POWERS.includes(key)) round.powers![uid]![key] = left - 1;
 }
 
 export function nextPlayer(round: Round, uid: string): string {
@@ -104,6 +133,13 @@ export function applyMove(before: Round, uid: string, move: Move): [Round, MoveR
   if (!before.racks[uid]) throw new RuleError('not_in_round');
   if (before.turn !== uid) throw new RuleError('not_your_turn');
   const round: Round = { ...before, deck: [...before.deck], discards: [...before.discards], racks: { ...before.racks, [uid]: [...before.racks[uid]!] } };
+  const powerful = !!before.powers;
+  if (powerful) {
+    round.powers = Object.fromEntries(Object.entries(before.powers!).map(([p, bag]) => [p, { ...bag }]));
+    round.moved = { ...before.moved };
+  } else if (move.type !== 'draw' && move.type !== 'swap' && move.type !== 'discard') throw new RuleError('bad_move');
+  if (['shuffle', 'redeal', 'shift', 'pile'].includes(move.type) && round.drawn !== null) throw new RuleError('already_drawn');
+  if ((move.type === 'shuffle' || move.type === 'redeal') && round.moved![uid]) throw new RuleError('already_moved');
   const record: MoveRecord = { uid, type: move.type, source: null, slot: null, card_in: null, card_out: null, move_no: 0 };
   if (move.type === 'draw') {
     if (round.drawn !== null) throw new RuleError('already_drawn');
@@ -112,8 +148,7 @@ export function applyMove(before: Round, uid: string, move: Move): [Round, MoveR
     else throw new RuleError('nothing_to_draw');
     record.card_in = round.drawn;
   } else if (move.type === 'swap') {
-    const slot = move.slot;
-    if (!Number.isInteger(slot) || slot < 0 || slot >= RACK_SIZE) throw new RuleError('bad_slot');
+    const slot = checkSlot(move.slot);
     let card: number;
     if (move.source === 'drawn') {
       if (round.drawn === null) throw new RuleError('nothing_drawn');
@@ -129,20 +164,114 @@ export function applyMove(before: Round, uid: string, move: Move): [Round, MoveR
     rack[slot] = card;
     round.discards.unshift(out);
     Object.assign(record, { source: move.source, slot, card_in: card, card_out: out });
-    if (score(rack, round.players.length) > WIN_ABOVE) { round.status = 'won'; round.winner = uid; }
+    // Powerful rounds decide the winner in settle (Last chance).
+    if (!powerful && score(rack, round.players.length) > WIN_ABOVE) { round.status = 'won'; round.winner = uid; }
   } else if (move.type === 'discard') {
     if (round.drawn === null) throw new RuleError('nothing_drawn');
     record.card_out = round.drawn;
     round.discards.unshift(round.drawn);
     round.drawn = null;
+  } else if (move.type === 'redraw') {
+    if (round.drawn === null) throw new RuleError('nothing_drawn');
+    if (round.redrawn) throw new RuleError('no_power');
+    if (!round.deck.length) throw new RuleError('nothing_to_draw');
+    usePower(round, uid, 'second');
+    record.card_out = round.drawn;
+    round.discards.unshift(round.drawn);
+    round.drawn = round.deck.shift()!;
+    round.redrawn = true;
+    Object.assign(record, { card_in: round.drawn, source: 'deck' });
+  } else if (move.type === 'shuffle') {
+    usePower(round, uid, 'shuffle');
+    round.racks[uid] = shuffleCards(round.racks[uid]!, nextRandom((round.seed + 7919 * (round.move_no + 1)) >>> 0));
+  } else if (move.type === 'redeal') {
+    if (round.deck.length < RACK_SIZE) throw new RuleError('deck_too_small');
+    usePower(round, uid, 'redeal');
+    const old = round.racks[uid]!;
+    round.racks[uid] = round.deck.splice(0, RACK_SIZE);
+    round.deck.push(...old);
+  } else if (move.type === 'shift') {
+    const a = checkSlot(move.slot), b = checkSlot(move.slot2);
+    if (a === b) throw new RuleError('bad_slot');
+    usePower(round, uid, 'shift');
+    const rack = round.racks[uid]!;
+    [rack[a], rack[b]] = [rack[b]!, rack[a]!];
+    record.slot = a;
+  } else if (move.type === 'pile') {
+    const slot = checkSlot(move.slot), index = move.index;
+    if (!Number.isInteger(index) || index < 1 || index > PILE_REACH || index >= round.discards.length) throw new RuleError('no_discard');
+    usePower(round, uid, 'pile');
+    const card = round.discards.splice(index, 1)[0]!, rack = round.racks[uid]!, out = rack[slot]!;
+    rack[slot] = card;
+    round.discards.unshift(out);
+    Object.assign(record, { source: 'discard', slot, card_in: card, card_out: out });
+  } else if (move.type === 'give_up') {
+    if (!inOrder(round).length) throw new RuleError('bad_move');
+    if (round.drawn !== null) {
+      record.card_out = round.drawn;
+      round.discards.unshift(round.drawn);
+      round.drawn = null;
+    }
+    round.powers![uid]!.last = 0;
   } else throw new RuleError('bad_move');
 
   let next = round;
-  if (round.status === 'won') round.turn = null;
+  if (powerful) {
+    if (!['shuffle', 'redeal', 'give_up'].includes(move.type)) round.moved![uid] = true;
+    next = settle(round, uid, move.type);
+  } else if (round.status === 'won') round.turn = null;
   else if (move.type !== 'draw') { round.turn = nextPlayer(round, uid); next = turnPileOver(round); }
   next.move_no++;
   record.move_no = next.move_no;
   return [next, record];
+}
+
+// ---- Last chance (Powerful; game-rules.md; server: in_order ... settle) ----
+
+/** The players whose racks are in order, in the order they got there. */
+export function inOrder(round: Round): string[] {
+  const at = (uid: string) => round.powers?.[uid]?.in_order;
+  return round.players.filter((uid) => at(uid) !== undefined).sort((a, b) => at(a)! - at(b)!);
+}
+
+/** The next player after uid with a Last chance left (uid itself last); null when nobody has one. */
+function nextHolder(round: Round, uid: string): string | null {
+  const index = round.players.indexOf(uid), n = round.players.length;
+  for (let k = 1; k <= n; k++) {
+    const p = round.players[(index + k) % n]!;
+    if ((round.powers![p]!.last ?? 0) > 0) return p;
+  }
+  return null;
+}
+
+/** The best rack in order, each scored as the winner's; on a tie the one in order first. */
+export function bestInOrder(round: Round, order: string[]): string {
+  let best = order[0]!, top = -1;
+  for (const uid of order) {
+    const points = powerScore(round.racks[uid]!, round.players.length, true).total;
+    if (points > top) { best = uid; top = points; }
+  }
+  return best;
+}
+
+/** After a Powerful move: who is in order, whether the turn ends and whose it is, or the round's winner. */
+function settle(round: Round, uid: string, type: MoveType): Round {
+  const bag = round.powers![uid]!;
+  const phase = inOrder(round).length > 0;
+  if (['swap', 'shuffle', 'redeal', 'shift', 'pile'].includes(type)) {
+    if (score(round.racks[uid]!, round.players.length) <= WIN_ABOVE) delete bag.in_order;
+    else bag.in_order ??= (round.move_no + 1) * 10;
+  }
+  const order = inOrder(round);
+  // A move that puts a rack in order ends the turn, so the last chances start with the next player.
+  if (!['swap', 'discard', 'shift', 'pile', 'give_up'].includes(type) && !(order.length && !phase)) return round;
+  if (phase && (bag.last ?? 0) > 0) bag.last!--;
+  round.redrawn = false;
+  if (!order.length) { round.turn = nextPlayer(round, uid); return turnPileOver(round); }
+  const next = nextHolder(round, uid);
+  if (next === null) { round.status = 'won'; round.winner = bestInOrder(round, order); round.turn = null; return round; }
+  round.turn = next;
+  return turnPileOver(round);
 }
 
 /** At the end of a turn with the deck empty, the discards under the top card become the deck, oldest first. */
@@ -210,8 +339,8 @@ export function score(cards: number[], players: number): number {
 }
 
 export function roundScores(round: Round): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const uid of round.players) out[uid] = score(round.racks[uid]!, round.players.length);
+  const out: Record<string, number> = {}, n = round.players.length;
+  for (const uid of round.players) out[uid] = round.powers ? powerScore(round.racks[uid]!, n, round.winner === uid).total : score(round.racks[uid]!, n);
   return out;
 }
 

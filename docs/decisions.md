@@ -5,6 +5,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-27 | Two on this device gets Powerful: no Look and no Take a card; Peek costs 2 instead of 4 and only counts when both players buy it | active | The user's request; open racks make Look pointless, and a face-up deck card helps both players |
 | 2026-12-27 | Two on this device: two players share one device with open racks (Classic rules, offline, no account, one saved game beside the bot game). They sit face to face or side by side; on wide screens face to face puts the racks next to each other, each turned to its player | active | The user's request and approval of the Gameplay canvas row "Two on this device, open racks" |
 | 2026-12-23 | The Android build with the whole app inside becomes a studio standard beside the TWA; new projects choose | active | The user's request; `Morysoft.Studio/docs/web/android-offline.md` |
 | 2026-12-20 | A test Android build with the whole app inside (`android-offline/`, Capacitor), beside the web game and the TWA | testing | The user wants store releases to show updates; the TWA stays for the web version |

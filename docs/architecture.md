@@ -12,12 +12,13 @@ Android APK (the same app inside)     ─┴─ POST /rungly/dev/api/v1/ (Fireba
 ```
 
 - **App (`app/`)**: Preact + TypeScript + Vite, `@preact/signals`. `src/core/` holds the logic without screens: `api.ts`
-  (API calls), `session.ts` and `firebase.ts` (login), `room.ts` (live views), `duo.ts` (two players on this device, `ui/Duo.tsx`), `rules.ts` and `bots.ts` (games with bots,
-  on the device), `push.ts`, `update.ts` and `sw-template.js` (offline and web updates), `lang/` (six languages).
+  (API calls), `session.ts` and `firebase.ts` (login), `room.ts` (live views), `duo.ts` (two players on this device, `ui/Duo.tsx` and
+  `ui/DuoPowers.tsx`), `rules.ts` (games on the device) and `bots.ts` (games with bots), `push.ts`, `update.ts` and `sw-template.js` (offline and web updates), `lang/` (six languages).
   `src/ui/` holds the screens.
 - **Server (`server/api/`)**: one file per endpoint in `v1/`; in `private/`: `rules.php` (the rules), `game.php` (rooms
   and moves), `live.php` (what each player may see), `firebase.php`, `push.php`, `schema.php`. Design, tables and API:
-  [backend.md](backend.md). `rules.php` and `app/src/core/rules.ts` are the same rules: change both together.
+  [backend.md](backend.md). `rules.php` and `app/src/core/rules.ts` are the same rules: change both together
+  (the app leaves out Look and Take a card, which only online rooms have).
 - **Android build (`android-offline/`)**: Capacitor carries the built app inside the APK; `src/core/native.ts` is the only
   part that knows about it. [android-offline.md](android-offline.md).
 - **Notifications**: FCM, web push and Android's own. [push.md](push.md).

@@ -689,3 +689,107 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .duo.wide.result-screen .duo-half { grid-row: 1; padding: 20px; max-height: 640px; height: 100%; align-self: center; }
 .duo.wide.result-screen .duo-mid { display: flex; grid-row: 1; }
 @media (prefers-reduced-motion: reduce) { .duo.narrow.face .duo-side { transition: none; } }
+
+/* Powerful for two on this device (Gameplay canvas, "Powerful for two on this device"). */
+.choices.two.small .choice.sit { padding: 8px; gap: 4px; }
+.choices.two.small .choice.sit svg { width: 34px; height: 48px; }
+.duo-setup { gap: 14px; }
+.duo-name .now { font-family: var(--num); font-weight: 600; font-size: 13px; color: var(--green); }
+.duo-side.on .duo-name .now { color: #0b4a4b; }
+.duo.power .duo-name > b { min-width: 36px; }
+.duo-chips { min-width: 0; flex: 0 1 auto; display: flex; gap: 2px; }
+.duo-chip { flex: 0 1 auto; width: 44px; min-width: 24px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.duo-chip:disabled { opacity: 1; }
+.duo-chip > span { position: relative; width: min(36px, calc(100% - 2px)); height: 36px; flex: none; border-radius: 10px; border: 1px solid var(--line-2); display: flex; align-items: center; justify-content: center; }
+.duo-chip svg { width: 19px; height: 19px; flex: none; }
+.duo-side.on .duo-chip { color: #0b4a4b; } .duo-side.on .duo-chip > span { border-color: #0f8f90; }
+.duo-side.on .duo-chip.can > span { background: var(--cyan-ink); border-color: var(--cyan-ink); color: #bff4f4; }
+.duo-side.on .duo-chip.on > span { background: var(--violet); border: 2px solid #fff; color: #fff; }
+.duo-chip .count, .duo-tile .count { position: absolute; right: -5px; top: -6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--gold); color: var(--gold-ink); font-family: var(--num); font-weight: 700; font-size: 11px; line-height: 16px; text-align: center; }
+.duo.narrow.face.power .duo-side.on { --bar: 44px; }
+.duo.narrow.face .duo-side:not(.on) .duo-chips { gap: 6px; }
+.duo.narrow.face .duo-side:not(.on) .duo-chip { flex: none; min-width: 0; width: 16px; height: 20px; color: var(--text-2); }
+.duo.narrow.face .duo-side:not(.on) .duo-chip > span { width: 16px; height: 16px; border: 0; }
+.duo.narrow.face .duo-side:not(.on) .duo-chip svg { width: 16px; height: 16px; }
+.duo.narrow.face .duo-side:not(.on) .duo-chip .count { display: none; }
+
+/* Side by side on a phone the icons sit in their own row under the name. */
+.duo.narrow.side.power .duo-name { position: relative; margin-bottom: 44px; }
+.duo.narrow.side.power .duo-chips { position: absolute; left: 0; right: 0; top: calc(var(--bar) + 5px); }
+.duo.narrow.side.power .duo-side.on .duo-chip:not(.can) { color: var(--cyan-text); }
+.duo-cards { position: relative; }
+.duo-cards.fanned > .stack { visibility: hidden; }
+.duo-fan { position: absolute; left: 0; top: 6px; display: flex; gap: 6px; }
+.duo.narrow .duo-cards.fanned { min-width: calc(3 * var(--cw) + 12px); }
+.duo.wide .duo-fan { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.duo-fan .pc { padding: 0; flex: none; }
+.duo-fan .pc[aria-pressed='true'] { border: 3px solid var(--violet); }
+.duo button.pc.peeked { padding: 0; } .duo button.pc.peeked.can { cursor: pointer; }
+.duo button.pc.peeked:not(.can) { border: 1.5px solid var(--violet-2); }
+.duo button.pc.peeked::before { display: none; }
+.duo-hint b.late { color: var(--gold); }
+.duo-hint .btn.primary { background: var(--violet); border-color: var(--violet); color: #fff; }
+.duo-cancel { width: 44px; height: 44px; } .duo-cancel svg { width: 34px; height: 34px; padding: 8px; border-radius: 17px; background: var(--line); }
+.duo.narrow .duo-mid .duo-cancel { margin-left: auto; }
+.duo.narrow.face .duo-cancel { margin-right: -8px; }
+.duo.wide.face .duo-mid .duo-cancel { grid-row: 3; grid-column: 1; align-self: start; margin-top: 110px; }
+.duo.wide.face .duo-mid .duo-cancel.far { grid-row: 1; align-self: end; margin: 0 0 110px; }
+.duo.glide .duo-side.on .mark { transition: left .42s cubic-bezier(.3, .75, .25, 1); }
+@media (prefers-reduced-motion: reduce) { .duo.glide .duo-side.on .mark { transition: none; } }
+.duo-foot { flex: none; display: flex; gap: 10px; }
+.duo-foot .btn { flex: 1 1 0; min-width: 0; min-height: 50px; padding: 4px 10px; font-size: 15px; line-height: 1.2; }
+.duo-title.shop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.duo-title.shop h1 { font-size: 18px; line-height: 1.15; }
+.duo.power.narrow .duo-hint { gap: 3px; }
+/* No drawn card: long powerup and Last chance texts may use its empty place. */
+.duo.narrow .duo-hint.roomy { margin-left: -30px; }
+.duo.narrow .duo-hint.roomy b { font-size: 16px; }
+.duo.narrow.using .duo-hint .btn { padding: 0 8px; }
+.duo-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.duo-tile { position: relative; min-width: 0; min-height: 70px; padding: 4px 2px; border-radius: 12px; border: 1px solid var(--line-2); background: #1a1a2e; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.duo-tile.wide { grid-column: span 2; }
+.duo-tile.has { background: #12303a; border-color: var(--cyan); }
+.duo-tile.dim { color: var(--muted); } .duo-tile.dim .cost, .duo-tile.dim .cost svg { color: var(--muted); }
+.duo-tile.alone { border: 1px dashed var(--gold); }
+.duo-tile.at { border: 2px solid #a99dff; }
+.duo-tile > svg { width: 22px; height: 22px; flex: none; }
+.duo-tile .what { max-width: 100%; font-size: 11px; font-weight: 500; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.duo-tile .cost { max-width: 100%; display: flex; align-items: center; justify-content: center; gap: 1px; color: var(--gold); font-family: var(--num); font-weight: 700; font-size: 13px; }
+.duo-tile .cost i { min-width: 0; margin-left: 5px; font-style: normal; font-family: var(--ui); font-weight: 500; font-size: 12px; line-height: 1.1; color: var(--text-2); }
+.duo-tile .cost i.ok { color: var(--green); } .duo-tile .cost i.wait { color: var(--gold); }
+.duo-tile .count { min-width: 22px; height: 22px; line-height: 22px; border-radius: 11px; background: var(--cyan); color: var(--cyan-ink); font-size: 13px; }
+.duo-about { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.duo-about span { flex: 1; min-width: 0; } .duo-about b { color: #fff; } .duo-about i { font-style: normal; color: var(--muted); }
+.duo-about button { width: 48px; height: 48px; flex: none; padding: 0; border-radius: 12px; border: 1px solid #5f5c80; background: transparent; display: flex; align-items: center; justify-content: center; }
+.duo-about button svg { width: 20px; height: 20px; }
+.duo.narrow.side.result-screen .duo-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.duo.narrow.side.result-screen .duo-about { flex-wrap: wrap; align-content: flex-start; } .duo.narrow.side.result-screen .duo-about span { flex: 1 0 100%; }
+.duo.narrow.side.result-screen .duo-foot { flex-direction: column; } .duo.narrow.side.result-screen .duo-foot .btn { flex: none; }
+.duo.narrow.side.result-screen .duo-title.shop { align-items: flex-start; }
+@media (max-height: 700px) { .duo.narrow.face .duo-half { gap: 8px; padding: 10px 14px; } .duo.narrow.face .duo-foot .btn { min-height: 48px; } }
+/* Ready stays in view when a small screen makes the shop scroll. */
+.duo.power .duo-foot { position: sticky; bottom: 0; }
+.duo.narrow.side.using .duo-hint .btn { max-width: 100%; font-size: 12px; overflow-wrap: anywhere; }
+.duo.narrow.side.using .duo-hint { font-size: 12px; overflow-wrap: anywhere; }
+@media (max-height: 700px) {
+  .duo.narrow.power .duo-hint { gap: 0; font-size: 12px; line-height: 1.2; } .duo.narrow .duo-hint.roomy b { font-size: 14px; line-height: 1.1; }
+  .duo.narrow .duo-tiles { gap: 6px; } .duo.narrow .duo-tile { min-height: 52px; padding: 3px 2px; gap: 0; }
+  .duo.narrow .duo-tile > svg { width: 17px; height: 17px; } .duo.narrow .duo-tile .cost { font-size: 12px; } .duo.narrow .duo-tile .cost i { font-size: 11px; }
+  .duo.narrow .duo-title.shop h1 { font-size: 16px; } .duo.narrow .duo-title.shop .price { height: 24px; font-size: 16px; }
+  .duo.narrow .duo-about { font-size: 12px; line-height: 1.25; }
+  .duo.narrow.face .duo-half { gap: 6px; padding: 8px 12px; }
+}
+.duo button.tile.selected { background: var(--violet-bg); }
+.duo.face.using .duo-menu { display: none; }
+.duo.wide .duo-about { align-items: flex-start; }
+.duo.narrow.side .duo-title.shop h1 { font-size: 15px; }
+/* An unfolded phone upright: up to six powerups don't fit beside the name, so they get a row of their own. */
+@media (max-width: 800px) {
+  .duo.wide.power .duo-name { position: relative; margin-bottom: 48px; }
+  .duo.wide.power .duo-chips { position: absolute; left: 0; right: 0; top: calc(var(--bar) + 5px); }
+  .duo.wide.power .duo-side.on .duo-chip:not(.can) { color: var(--cyan-text); }
+}
+@media (max-height: 520px) {
+  .duo.wide .duo-half { padding: 10px 16px; gap: 8px; } .duo.wide .duo-tiles { gap: 6px; } .duo.wide .duo-tile { min-height: 56px; padding: 2px; gap: 1px; }
+  .duo.wide .duo-tile > svg { width: 17px; height: 17px; }
+}

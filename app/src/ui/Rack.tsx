@@ -82,6 +82,14 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected: se
   );
 }
 
+/** Where a row's number stands along it, 0 to 1, as the rack draws it (a card flies there). */
+export function placeOf(cards: number[], slot: number, deckSize: number, powerful = false): number {
+  const values = valuesOf(cards, deckSize, powerful);
+  if (!isJoker(cards[slot]!) || slot < runLength(values) || chains(values, 2)[slot]) return along(values[slot]!, deckSize);
+  const fits = fitting(cards, values, slot, deckSize);
+  return fits === null ? 0.5 : along(fits, deckSize);
+}
+
 /** For a Joker that scores nothing yet: the number nearest its row's place in the deck that fits between its
  *  neighbours; null when they leave no gap (37, Joker, 38), as a Joker is a real number. Neighbours that are Jokers
  *  too don't limit it. */

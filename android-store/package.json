@@ -1,0 +1,18 @@
+{
+  "name": "rungly-android-store",
+  "private": true,
+  "description": "Rungly for Google Play without online play, the whole game inside. docs/android-store.md",
+  "scripts": {
+    "web": "cd ../app && npx tsc --noEmit && npx vite build --mode store --outDir ../android-store/www --emptyOutDir",
+    "apk": "powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1",
+    "store": "powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Store"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  }
+}

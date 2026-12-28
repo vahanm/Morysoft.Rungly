@@ -21,6 +21,8 @@ Android APK (the same app inside)     ─┴─ POST /rungly/dev/api/v1/ (Fireba
   (the app leaves out Look and Take a card, which only online rooms have).
 - **Android build (`android-offline/`)**: Capacitor carries the built app inside the APK; `src/core/native.ts` is the only
   part that knows about it. [android-offline.md](android-offline.md).
+- **Store app without online play (`android-store/`)**: `vite build --mode store` swaps the online modules for
+  `src/offline-build/` (no Firebase, API, push or camera). [android-store.md](android-store.md).
 - **Notifications**: FCM, web push and Android's own. [push.md](push.md).
 
 # Live game (React app and the 2023 API)

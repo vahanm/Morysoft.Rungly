@@ -1,8 +1,7 @@
 import { signal } from '@preact/signals';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { onValue } from 'firebase/database';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { api } from './api';
-import { auth, live } from './firebase';
+import { auth, listen } from './firebase';
 import type { Profile, RoomListItem } from './types';
 
 /** undefined while Firebase decides; null when signed out. */
@@ -18,6 +17,8 @@ if (typeof addEventListener !== 'undefined') {
 
 let stopRooms: (() => void) | null = null;
 
+export const logOut = (): Promise<void> => signOut(auth);
+
 export function startSession(): void {
   onAuthStateChanged(auth, (next) => {
     user.value = next;
@@ -29,12 +30,12 @@ export function startSession(): void {
     void api.me().then((p) => (profile.value = p)).catch(() => undefined);
     // The list comes from the API once (it holds rooms with no live entry yet), then the live channel keeps it current.
     void api.rooms().then((r) => { if (rooms.value === null) rooms.value = r.rooms; }).catch(() => (rooms.value ??= []));
-    stopRooms = onValue(live(`users/${next.uid}/rooms`), (snap) => {
-      const value = (snap.val() ?? {}) as Record<string, Omit<RoomListItem, 'code'> & { updated?: string }>;
+    stopRooms = listen(`users/${next.uid}/rooms`, (found) => {
+      const value = (found ?? {}) as Record<string, Omit<RoomListItem, 'code'> & { updated?: string }>;
       const list = Object.entries(value)
         .map(([code, r]) => ({ ...r, code, organizer: !!r.organizer, my_turn: !!r.my_turn }))
         .sort((a, b) => Number(b.my_turn) - Number(a.my_turn) || String(b.updated ?? '').localeCompare(String(a.updated ?? '')));
-      if (snap.exists() || rooms.value !== null) rooms.value = list;
+      if (found !== null || rooms.value !== null) rooms.value = list;
     }, () => undefined);
   });
 }

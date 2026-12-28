@@ -3,6 +3,21 @@ import type { Messages } from './en.ts';
 
 export const es: Messages = {
   appName: "Rungly",
+
+  // The store build without online play (docs/android-store.md)
+  backHome: "Volver al inicio",
+  homeContinue: "Continuar",
+  homeNew: "Partida nueva",
+  homeHow: "¿Primera vez? Cómo jugar",
+  homeBotsSub: "De 1 a 3 bots, de fácil a difícil",
+  homeTwoSub: "Una pantalla para dos, filas a la vista",
+  homeNoInternet: "Sin internet ni cuenta.",
+  homeSaved: "Las partidas se guardan en este dispositivo.",
+  creditCodeOffline: "Preact, Capacitor (MIT)",
+  rulesMatchDevice: "Las rondas siguen hasta que el total de alguien llega a la meta elegida (200, 500 o 1000). Gana la partida el total más alto que llegue o pase de la meta. También podéis jugar una sola ronda.",
+  rulesPowerfulTitleDuo: "Con poderes: dos en este dispositivo",
+  rulesPowerfulDuo: "En una partida para dos podéis elegir el modo con poderes, que añade 2 comodines al mazo. Un comodín en tu atril cuenta como el número que encaje entre sus vecinos y continúa una serie de números seguidos: 19, 20, comodín, 22 es una serie de 4.",
+  rulesPowerupsDuo: "Antes de cada ronda los dos jugadores reciben puntos de poder para gastar en poderes, que solo valen para esa ronda: 5, 10, 15 o 20, como elijáis. Espiar (2) muestra la carta de arriba del mazo toda la ronda y solo funciona si lo compráis los dos; Segundo robo (5) te deja descartar la carta robada y robar otra, una vez por turno; Mezclar mi fila (1) y Repartir mi fila (1) funcionan antes de tu primer movimiento; Cambio (3) y Del descarte (3, una de las 3 cartas bajo la de arriba) son un turno cada uno. Última oportunidad (3): cuando una fila está en orden, quien la tiene juega un turno más por cada una; gana la mejor fila en orden.",
   loading: "Cargando…",
   back: "Atrás",
   close: "Cerrar",
@@ -205,11 +220,6 @@ export const es: Messages = {
   duoPeekMissing: "{name} no tiene Espiar",
   duoReadyDeal: "Listo para repartir",
   myResult: "Mi resultado",
-  duoShift: "Toca dos de tus filas",
-  duoPile: "Toca una carta y luego una de tus filas",
-  duoPileFor: "{a} por {b}",
-  duoAgain: "Robar otra",
-  duoAgainNote: "El {n} va al descarte",
   duoBeat: "{name} tiene {n}: supéralo",
   duoKeep: "Tienes {n}: ¿sigues o paras?",
 

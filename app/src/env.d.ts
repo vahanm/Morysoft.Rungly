@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_FCM_VAPID_KEY?: string;
   /** '1' in the Android build that carries the whole app (android-offline/): no service worker, no web updates. */
   readonly VITE_NATIVE?: string;
+  /** '0' in the store build without online play (android-store/). */
+  readonly VITE_ONLINE?: string;
   /** The web game's address, for invite links from the Android build. */
   readonly VITE_WEB_URL?: string;
   /** '1' when the Android build has its Firebase file (google-services.json): native push. */

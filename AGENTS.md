@@ -98,8 +98,11 @@ user's approval before any visible change.
 - **APK with the whole app (test, 2026-12-20)**: `android-offline/`, `npm run apk` builds a debug-signed APK of the
   test build that needs no download (`docs/android-offline.md`; studio standard:
   `Morysoft.Studio/docs/web/android-offline.md`). The web game and the TWA are unchanged.
+- **Store app without online play (2026-12-28)**: `android-store/`, `npm run apk` (test APK) and `npm run store` (unsigned
+  bundle for the user to sign). Bots and two on one device only; `vite build --mode store` leaves all online code out
+  (`docs/android-store.md`). The web game keeps online play.
 - Agents may build and run locally; never deploy to production, publish or change Firebase settings without the user.
 
 ## Docs to keep in sync
 docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md, push.md,
-android-offline.md
+android-offline.md, android-store.md

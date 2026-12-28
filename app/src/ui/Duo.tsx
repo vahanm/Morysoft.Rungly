@@ -6,11 +6,12 @@ import { cartOf, dealDuo, duoGame, duoMove, endDuo, isPowerful, peekAlone, peekO
 import { t } from '../core/messages';
 import { feedback, prefs } from '../core/prefs';
 import { runLength } from '../core/rack';
-import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
-import { bestInOrder, chainPoints, deckSize, inOrder, isJoker, PILE_REACH, powerScore, RACK_SIZE, roundScores, scoreParts, type Move, type Round } from '../core/rules';
-import { Bolt, Icon, RMark, Sheet } from './common';
+import { closeSheet, go, openSheet, replace, sheet, type Sheet as SheetName } from '../core/router';
+import { bestInOrder, chainPoints, deckSize, inOrder, isJoker, powerScore, RACK_SIZE, roundScores, scoreParts, type Move, type Round } from '../core/rules';
+import { BACK_HOME, Bolt, Icon, RMark, Sheet } from './common';
 import { Chips, DuoShop } from './DuoPowers';
 import { CardFace, CardMarks, Flights, fly, reducedMotion, spotOf, type FlightSpec } from './Flights';
+import { ConfirmView, GiveUpView, PileView, ShiftView } from './Powers';
 import { placeOf, Rack } from './Rack';
 
 const SETUP_KEY = 'rungly.duo.setup';
@@ -174,12 +175,19 @@ export function DuoCard() {
   );
 }
 
+/** The mark of a game for two: a phone with two racks. */
+export function DuoMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M9.5 6h5M9.5 9h5M9.5 15h5M9.5 18h5" />
+    </svg>
+  );
+}
+
 export function PlayTwo() {
   return (
     <button type="button" class="btn" onClick={() => openSheet('duo')}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M9.5 6h5M9.5 9h5M9.5 15h5M9.5 18h5" />
-      </svg>
+      <DuoMark />
       {t('playTwo')}
     </button>
   );
@@ -209,7 +217,7 @@ export function Duo() {
       <main class="screen center">
         <p class="muted">{t('duoNote')}</p>
         <PlayTwo />
-        <button type="button" class="btn ghost" onClick={() => replace('#/')}>{t('backToRooms')}</button>
+        <button type="button" class="btn ghost" onClick={() => replace('#/')}>{t(BACK_HOME)}</button>
         {sheet.value === 'duo' && <DuoSetupSheet />}
       </main>
     );
@@ -244,6 +252,9 @@ function MenuButton() {
 /** What the table shows instead of the latest state while cards fly (so nothing lands before its card). */
 interface Hold { slots?: number[]; hideDrawn?: boolean; pileTop?: number | null; /** The deck's top card is on its way (Peek). */ deckNext?: boolean; /** Numbers glide to a new order. */ glide?: boolean }
 
+/** The sheet of each powerup used on the table. */
+const POWER_SHEETS: Partial<Record<DuoPower, SheetName>> = { shuffle: 'p-shuffle', redeal: 'p-redeal', second: 'p-second', shift: 'p-shift', pile: 'pile' };
+
 function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
   const power = !!round.powers;
   const face = g.setup.sit === 'face';
@@ -253,12 +264,6 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
   const lock = useRef(false);
   const [hold, setHold] = useState<Hold>({});
   const [selected, setSelected] = useState<number | null>(null);
-  // The powerup in use: the rows tapped for it and, for From the discards, the card (how far under the top one).
-  const [mode, setMode] = useState<DuoPower | null>(null);
-  const [picks, setPicks] = useState<number[]>([]);
-  const [card, setCard] = useState<number | null>(null);
-  const enter = (k: DuoPower | null) => { setMode(k); setPicks([]); setCard(null); setSelected(null); };
-  const fan = useRef<HTMLDivElement>(null);
   const [just, setJust] = useState<[number | null, number | null]>([null, null]);
   const deck = useRef<HTMLButtonElement>(null);
   const pile = useRef<HTMLSpanElement>(null);
@@ -273,7 +278,7 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
   const free = playing && !locked && round.turn === uid;
   const top = round.discards[0] ?? null;
   const drawn = round.drawn;
-  const canDraw = free && !mode && drawn === null && (round.deck.length > 0 || round.discards.length > 1);
+  const canDraw = free && drawn === null && (round.deck.length > 0 || round.discards.length > 1);
 
   // Where a number sits in a rack row on screen; a rack turned to the far side is mirrored.
   const slotSpot = (slot: number, v: number, rack = round.racks[uid]!) => {
@@ -287,7 +292,7 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
     if (lock.current) return;
     lock.current = true;
     setLocked(true);
-    enter(null);
+    setSelected(null);
     setHold(h);
     const f = fly(flights);
     await f.landed;
@@ -322,9 +327,7 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
   };
   const swap = (slot: number) => {
     if (!free) return;
-    if (mode === 'shift') { setPicks(picks.includes(slot) ? picks.filter((p) => p !== slot) : picks.length > 1 ? [slot] : [...picks, slot]); return; }
-    if (mode === 'pile') { setPicks([slot]); return; }
-    if (mode || (drawn === null && top === null)) return;
+    if (drawn === null && top === null) return;
     if (prefs.value.tapTwice && selected !== slot) { setSelected(slot); return; }
     const fromDrawn = drawn !== null;
     const incoming = fromDrawn ? drawn : top!;
@@ -338,35 +341,33 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
   };
   const placed = (slot: number | null) => { setJust((j) => (seat === 0 ? [slot, j[1]] : [j[0], slot])); feedback.place(); };
 
-  // ---- Powerups: tap the icon, tap the rows, then the button ----
+  // ---- Powerups: tap the icon, then its sheet asks, as in the rooms ----
   const peek = power && peekOn(round) && playing;
   const bag = round.powers?.[uid] ?? {};
   const usable = (s: Seat) => (k: DuoPower) => s === seat && free && (k === 'second' ? drawn !== null && !round.redrawn && round.deck.length > 0
     : k !== 'last' && drawn === null && (k === 'shuffle' ? !round.moved![uid] : k === 'redeal' ? !round.moved![uid] && round.deck.length >= RACK_SIZE : k !== 'pile' || round.discards.length > 1));
   const mine = round.racks[uid]!;
-  const use: Partial<Record<DuoPower, { hint: string; button: string | null; go: () => void }>> = !mode ? {} : {
-    shuffle: { hint: t('confirmShuffleLead'), button: t('pws_shuffle'), go: () => void run({ type: 'shuffle' }, [], { glide: true }, () => placed(null)) },
-    redeal: { hint: t('pw_redealText'), button: t('pws_redeal'), go: () => void run({ type: 'redeal' }, [], { glide: true }, () => placed(null)) },
-    second: { hint: t('duoAgainNote', { n: drawn === null ? '' : cardName(drawn) }), button: t('duoAgain'), go: () => {
-      const from = spotOf(drawnSpot.current), to = spotOf(pile.current), deckAt = spotOf(deck.current), next = round.deck[0]!;
-      void run({ type: 'redraw' }, [from && to && { from, to, look: 'new', value: drawn, ms: 520 }, deckAt && from && { from: deckAt, to: from, look: 'new', flip: !peek, value: next, ms: 520 }],
-        { hideDrawn: true, deckNext: true }, feedback.draw);
-    } },
-    shift: { hint: t('duoShift'), button: picks.length === 2 ? t('shiftSwap', { a: cardName(mine[picks[0]!]!), b: cardName(mine[picks[1]!]!) }) : null, go: () => {
-      const [a, b] = picks as [number, number], next = [...mine];
-      [next[a], next[b]] = [next[b]!, next[a]!];
-      const A = slotSpot(a, mine[a]!, mine), B = slotSpot(b, mine[b]!, mine), toB = slotSpot(b, mine[a]!, next), toA = slotSpot(a, mine[b]!, next);
-      void run({ type: 'shift', slot: a, slot2: b }, [A && toB && { from: A, to: toB, look: 'face', value: mine[a]!, ms: 560 }, B && toA && { from: B, to: toA, look: 'face', value: mine[b]!, ms: 560 }],
-        { slots: [a, b] }, () => placed(null));
-    } },
-    pile: { hint: t('duoPile'), button: card !== null && picks.length === 1 ? t('duoPileFor', { a: cardName(round.discards[card]!), b: cardName(mine[picks[0]!]!) }) : null, go: () => {
-      const slot = picks[0]!, value = round.discards[card!]!, out = mine[slot]!;
-      const from = spotOf(fan.current?.children[card! - 1]), into = slotSpot(slot, value), outAt = slotSpot(slot, out), to = spotOf(pile.current);
-      void run({ type: 'pile', index: card!, slot }, [from && into && { from, to: into, look: 'face', value, ms: 560 }, outAt && to && { from: outAt, to, look: 'face', value: out, ms: 560 }],
-        { slots: [slot] }, () => placed(slot));
-    } },
+  const shift = (a: number, b: number) => {
+    const next = [...mine];
+    [next[a], next[b]] = [next[b]!, next[a]!];
+    const A = slotSpot(a, mine[a]!, mine), B = slotSpot(b, mine[b]!, mine), toB = slotSpot(b, mine[a]!, next), toA = slotSpot(a, mine[b]!, next);
+    void run({ type: 'shift', slot: a, slot2: b }, [A && toB && { from: A, to: toB, look: 'face', value: mine[a]!, ms: 560 }, B && toA && { from: B, to: toA, look: 'face', value: mine[b]!, ms: 560 }],
+      { slots: [a, b] }, () => placed(null));
   };
-  const act = mode ? use[mode]! : null;
+  const fromPile = (index: number, slot: number) => {
+    const value = round.discards[index]!, out = mine[slot]!;
+    const at = spotOf(pile.current), into = slotSpot(slot, value), outAt = slotSpot(slot, out);
+    void run({ type: 'pile', index, slot }, [at && into && { from: at, to: into, look: 'face', value, ms: 560 }, outAt && at && { from: outAt, to: at, look: 'face', value: out, ms: 560 }],
+      { slots: [slot] }, () => placed(slot));
+  };
+  const redraw = () => {
+    const from = spotOf(drawnSpot.current), to = spotOf(pile.current), deckAt = spotOf(deck.current), next = round.deck[0]!;
+    void run({ type: 'redraw' }, [from && to && { from, to, look: 'new', value: drawn, ms: 520 }, deckAt && from && { from: deckAt, to: from, look: 'new', flip: !peek, value: next, ms: 520 }],
+      { hideDrawn: true, deckNext: true }, feedback.draw);
+  };
+  const mix = (type: 'shuffle' | 'redeal') => void run({ type }, [], { glide: true }, () => placed(null));
+  /** The sheet goes first, then the move is seen on the table. */
+  const after = (move: () => void) => { closeSheet(); setTimeout(() => { if (alive.current) move(); }, 60); };
   // Last chances: someone is in order and the player on turn may still beat them, or play on for more.
   const order = power && playing ? inOrder(round) : [];
   const late = order.length > 0;
@@ -375,20 +376,32 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
   const rival = leader === uid ? null : leader;
   const inOrderWith = (p: string) => powerScore(round.racks[p]!, 2, true).total;
   const giveUp = () => void run({ type: 'give_up' }, [], {}, feedback.place);
+  const powerSheet = () => {
+    const can = usable(seat), held = (k: DuoPower) => bag[k] ?? 0;
+    const has = (k: DuoPower) => sheet.value === POWER_SHEETS[k] && held(k) > 0 && can(k);
+    for (const kind of ['shuffle', 'redeal', 'second'] as const) {
+      if (has(kind)) return <ConfirmView kind={kind} cards={mine} deckSize={DECK} held={held(kind)} drawn={drawn} onOk={() => after(kind === 'second' ? redraw : () => mix(kind))} />;
+    }
+    if (has('shift')) return <ShiftView cards={mine} deckSize={DECK} held={held('shift')} onOk={(a, b) => after(() => shift(a, b))} />;
+    if (has('pile')) return <PileView cards={mine} deckSize={DECK} pile={round.discards} onOk={(index, slot) => after(() => fromPile(index, slot))} />;
+    if (sheet.value === 'p-giveup' && free && late && drawn === null) {
+      return <GiveUpView mine={order.includes(uid)} left={held('last')} best={rival ? { name: nameOf(g, seatOf(rival)), score: inOrderWith(rival) } : null} onOk={() => after(giveUp)} />;
+    }
+    return null;
+  };
   const now = (s: Seat) => powerScore(round.racks[SEATS[s]]!, 2, won ? round.winner === SEATS[s] : leader === SEATS[s]).total;
 
   const pileTop = hold.pileTop !== undefined ? hold.pileTop : top;
   const showDrawn = drawn !== null && !hold.hideDrawn;
   const all = totals(g);
   const deckTop = peek ? round.deck[hold.deckNext && locked ? 1 : 0] ?? null : null;
-  const hint = won || locked ? '' : act ? (act.button && mode !== 'shuffle' && mode !== 'redeal' && mode !== 'second' ? '' : act.hint)
+  const hint = won || locked ? ''
     : late && drawn === null && selected === null ? (rival ? t('duoBeat', { name: nameOf(g, seatOf(rival)), n: inOrderWith(rival) }) : t('duoKeep', { n: inOrderWith(uid) })) : selected !== null ? t('hintConfirm') : drawn !== null ? t('duoPlace', { n: cardName(drawn) })
     : top !== null ? t('duoDraw', { n: cardName(top) }) : t('hintStartEmpty');
   const side = (s: Seat) => {
     const on = s === seat;
     const cards = round.racks[SEATS[s]]!;
-    const picking = mode === 'shift' || mode === 'pile';
-    const chips = power && <Chips bag={round.powers![SEATS[s]]!} usable={usable(s)} mode={on ? mode : null} onUse={(k) => enter(mode === k ? null : k)} />;
+    const chips = power && <Chips bag={round.powers![SEATS[s]]!} usable={usable(s)} onUse={(k) => { setSelected(null); openSheet(POWER_SHEETS[k]!); }} />;
     return (
       <section class={`duo-side s${s}` + (on ? ' on' : '')} aria-label={nameOf(g, s)}>
         <div class="duo-name">
@@ -397,8 +410,8 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
           <span class="total">{all[s] - (won ? roundScores(round)[SEATS[s]]! : 0)}</span>
         </div>
         <div class="duo-rack" ref={racks[s]}>
-          <Rack cards={cards} deckSize={DECK} powerful={power} half={power && won && round.winner !== SEATS[s]} just={just[s]} selected={!on ? null : picking ? picks : selected} hidden={on ? hold.slots ?? null : null}
-            onSlot={on && free && (picking || !mode) && (drawn !== null || top !== null) ? swap : undefined} />
+          <Rack cards={cards} deckSize={DECK} powerful={power} half={power && won && round.winner !== SEATS[s]} just={just[s]} selected={on ? selected : null} hidden={on ? hold.slots ?? null : null}
+            onSlot={on && free && (drawn !== null || top !== null) ? swap : undefined} />
         </div>
       </section>
     );
@@ -407,12 +420,14 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
     const off = (2 - Math.min(2, n) + k) * 3;
     return <span key={k} class={'pc under ' + look} style={{ left: `${off}px`, top: `${off}px` }} aria-hidden="true" />;
   });
+  const asks = power ? powerSheet() : null;
   return (
-    <main class={cls + (won ? ' won' : '') + (power ? ' power' : '') + (mode ? ' using' : '') + (hold.glide ? ' glide' : '')}>
+    <>
+    <main class={cls + (won ? ' won' : '') + (power ? ' power' : '') + (hold.glide ? ' glide' : '')}>
       {!face && <Header g={g} />}
       {side(0)}
       <div class="duo-mid">
-        <div class={'duo-cards' + (mode === 'pile' ? ' fanned' : '')}>
+        <div class="duo-cards">
           <div class="stack deck-stack">
             {under(round.deck.length > 14 ? 2 : round.deck.length > 1 ? 1 : 0, 'back')}
             <button type="button" ref={deck} class={(deckTop !== null ? `pc face peeked top${isJoker(deckTop) ? ' joker' : ''}` : 'pc back top') + (canDraw ? ' can' : '') + (round.deck.length === 0 ? ' gone' : '')} disabled={!canDraw}
@@ -426,27 +441,21 @@ function Table({ g, round, cls }: { g: DuoGame; round: Round; cls: string }) {
             <span ref={pile} class="spot top">{pileTop !== null ? <CardFace value={pileTop} label={`${t('discard')} ${cardName(pileTop)}`} /> : <span class="pc empty" />}</span>
             <span ref={drawnSpot} class="spot drawn">{showDrawn && <CardFace value={drawn} look="new" label={t('drawnCard', { n: cardName(drawn) })} />}</span>
           </div>
-          {mode === 'pile' && (
-            <div class="duo-fan" ref={fan}>
-              {round.discards.slice(1, 1 + PILE_REACH).map((v, i) => (
-                <button type="button" key={v} class={'pc face' + (isJoker(v) ? ' joker' : '')} aria-pressed={card === i + 1} aria-label={String(cardName(v))} onClick={() => setCard(i + 1)}><CardMarks value={v} /></button>
-              ))}
-            </div>
-          )}
         </div>
-        <div class={'duo-hint' + (face && seat === 1 ? ' far' : '') + (drawn === null && !locked && (mode ? mode !== 'pile' : late) ? ' roomy' : '')}>
-          {(drawn === null || locked) && !act && <b class={late ? 'late' : undefined}>{won ? t('rackComplete') : late ? t('pw_last') : face ? t('yourTurn') : t('turnOf', { name: nameOf(g, seat) })}</b>}
+        <div class={'duo-hint' + (face && seat === 1 ? ' far' : '') + (drawn === null && !locked && late ? ' roomy' : '')}>
+          {(drawn === null || locked) && <b class={late ? 'late' : undefined}>{won ? t('rackComplete') : late ? t('pw_last') : face ? t('yourTurn') : t('turnOf', { name: nameOf(g, seat) })}</b>}
           <span aria-live="polite">{hint}</span>
-          {act?.button && <button type="button" class="btn primary" onClick={act.go}>{act.button}</button>}
-          {!act && drawn !== null && !locked && <button type="button" class="btn" onClick={discard}>{t('discardIt')}</button>}
-          {!act && late && drawn === null && !locked && <button type="button" class="btn" onClick={giveUp}>{t(rival ? 'giveUp' : 'stopHere')}</button>}
+          {drawn !== null && !locked && <button type="button" class="btn" onClick={discard}>{t('discardIt')}</button>}
+          {late && drawn === null && !locked && <button type="button" class="btn" onClick={() => { setSelected(null); openSheet('p-giveup'); }}>{t(rival ? 'giveUp' : 'stopHere')}</button>}
         </div>
-        {mode && <button type="button" class={'icon-btn duo-cancel' + (face && seat === 1 ? ' far' : '')} aria-label={t('cancel')} onClick={() => enter(null)}><Icon name="close" /></button>}
         {face && <MenuButton />}
       </div>
       {side(1)}
       <Flights />
     </main>
+    {/* Face to face, turned to the player whose turn it is. */}
+    {asks && <div class={'duo-sheets' + (face && seat === 1 ? ' far' : '')}>{asks}</div>}
+    </>
   );
 }
 
@@ -541,7 +550,7 @@ function DuoSheets({ g }: { g: DuoGame }) {
             <span class="small">{targetText(g.setup.target)} · {t('round')} {roundNumber(g)}</span>
           </div>
           <SitChoice sit={g.setup.sit} onPick={setSit} />
-          <button type="button" class="btn" onClick={() => replace('#/')}>{t('backToRooms')}</button>
+          <button type="button" class="btn" onClick={() => replace('#/')}>{t(BACK_HOME)}</button>
           <button type="button" class="btn danger" onClick={() => openSheet('end-duo')}>{t('endGame')}</button>
         </Sheet>
       ) : (

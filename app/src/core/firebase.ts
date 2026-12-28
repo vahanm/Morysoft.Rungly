@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getDatabase, ref, type DatabaseReference } from 'firebase/database';
+import { getDatabase, onValue, ref } from 'firebase/database';
 
 // The web config is public by design (docs/architecture.md). Same project, same accounts as the live game; this
 // app only reads the live views under VITE_LIVE_ROOT (dev/ in test builds), which only the PHP API writes.
@@ -19,6 +19,10 @@ const db = getDatabase(app);
 const root = (import.meta.env.VITE_LIVE_ROOT ?? '').replace(/^\/+|\/+$/g, '');
 
 /** A live path, under the build's root (dev/live/… in test builds). */
-export function live(path: string): DatabaseReference {
-  return ref(db, (root ? `${root}/` : '') + `live/${path}`);
+const live = (path: string) =>
+  ref(db, (root ? `${root}/` : '') + `live/${path}`);
+
+/** Follows a live path; the value is null when there is nothing. Returns the stop. */
+export function listen(path: string, onData: (value: unknown) => void, onError: () => void): () => void {
+  return onValue(live(path), (snap) => onData(snap.val()), onError);
 }

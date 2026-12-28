@@ -1,7 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { errorText, t } from '../core/messages';
+import { errorText, t, type Key } from '../core/messages';
+import { ONLINE } from '../core/native';
 import { closeSheet } from '../core/router';
+
+/** The way out of a game: the rooms list, or the first screen of the build without rooms. */
+export const BACK_HOME: Key = ONLINE ? 'backToRooms' : 'backHome';
 
 const paths = {
   back: 'M15 18l-6-6 6-6',

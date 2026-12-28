@@ -1,5 +1,8 @@
 # Store listing
 
+The first store version has no online play (2026-12-28, [android-store.md](android-store.md)): its data safety form is "no
+data collected or shared", and it has no text from players shown to others. The notes on accounts below are for the later online version.
+
 None yet: the game has no store listing. An Android test build exists (`android-offline.md`); whether the store gets
 it or a TWA is not decided. Name: **Rungly** (2026-12-14); possible store name
 "Rungly: Number Card Game" (≤ 30 characters). Fill this from `Morysoft.Studio/docs/stores.md` after the official

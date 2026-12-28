@@ -1,13 +1,11 @@
-import { NATIVE } from '../core/native';
+import { NATIVE, ONLINE } from '../core/native';
 import { useRef, useState } from 'preact/hooks';
-import { signOut } from 'firebase/auth';
 import { api, ApiError } from '../core/api';
-import { auth } from '../core/firebase';
 import { lang, LANGUAGES, setLang, t } from '../core/messages';
 import { canVibrate, prefs, setDev, setPref, type Prefs } from '../core/prefs';
 import { back, closeSheet, go, openSheet, replace, sheet } from '../core/router';
 import { forgetDevice, pushState, setEvent, turnOff, turnOn } from '../core/push';
-import { profile, user } from '../core/session';
+import { logOut, profile, user } from '../core/session';
 import type { NotifyEvent } from '../core/types';
 import { applyUpdate, checkForUpdate, checkState, download, install, installApp, installed, online, reloadApp, updatedTo, updateReady, updateState } from '../core/update';
 import { ErrorBox, Icon, Sheet, type IconName } from './common';
@@ -23,7 +21,7 @@ function Toggle({ k, label, hint }: { k: keyof Prefs; label: string; hint?: stri
 
 /** Settings (Interface canvas): profile and account when signed in, the game's own settings always. */
 export function Settings() {
-  const signedIn = !!user.value;
+  const signedIn = ONLINE && !!user.value;
   const [name, setName] = useState(profile.value?.name ?? '');
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,22 +74,23 @@ export function Settings() {
       <h2>{t('helpPrivacy')}</h2>
       <div class="group">
         <button type="button" class="menu-row" onClick={() => go('#/rules')}>{t('howToPlay')}</button>
-        <a class="menu-row" href="./privacy.html" target="_blank" rel="noopener">{t('privacy')}</a>
+        {ONLINE ? <a class="menu-row" href="./privacy.html" target="_blank" rel="noopener">{t('privacy')}</a>
+          : <button type="button" class="menu-row" onClick={() => go('#/privacy')}>{t('privacy')}</button>}
         <a class="menu-row" href={`mailto:support@mory-soft.com?subject=${subject}`}>{t('support')}</a>
         <button type="button" class="menu-row split" onClick={() => go('#/about')}><span>{t('about')}</span><Icon name="next" /></button>
       </div>
-      <h2>{t('account')}</h2>
+      {ONLINE && <><h2>{t('account')}</h2>
       <div class="group">
         {signedIn ? (
           <>
             <span class="menu-row muted">{user.value?.email}</span>
-            <button type="button" class="menu-row" onClick={() => { void forgetDevice(true).finally(() => signOut(auth)); replace('#/'); }}>{t('signOut')}</button>
+            <button type="button" class="menu-row" onClick={() => { void forgetDevice(true).finally(() => logOut()); replace('#/'); }}>{t('signOut')}</button>
             <button type="button" class="menu-row" style={{ color: 'var(--coral)' }} onClick={() => openSheet('delete')}>{t('deleteAccount')}</button>
           </>
         ) : <button type="button" class="menu-row" onClick={() => replace('#/')}>{t('signInOnline')}</button>}
-      </div>
+      </div></>}
       {prefs.value.dev && <DeveloperSection />}
-      {sheet.value === 'delete' && <DeleteSheet />}
+      {ONLINE && sheet.value === 'delete' && <DeleteSheet />}
       {sheet.value === 'language' && <LanguageSheet />}
     </main>
   );
@@ -257,7 +256,7 @@ function DeleteSheet() {
   const [busy, setBusy] = useState(false);
   const remove = async () => {
     setBusy(true); setError(null);
-    try { await api.deleteAccount(); await forgetDevice(false); await signOut(auth); closeSheet(); setTimeout(() => replace('#/'), 0); }
+    try { await api.deleteAccount(); await forgetDevice(false); await logOut(); closeSheet(); setTimeout(() => replace('#/'), 0); }
     catch (e) { setError(e instanceof ApiError ? e.reason : 'generic'); }
     finally { setBusy(false); }
   };

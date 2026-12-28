@@ -1,7 +1,6 @@
 import { signal } from '@preact/signals';
-import { onValue } from 'firebase/database';
 import { api, ApiError } from './api';
-import { live } from './firebase';
+import { listen as follow } from './firebase';
 import { dealNext, move as offlineMove, OFFLINE, watch } from './offline';
 import { user } from './session';
 import type { HandView, HistoryView, Powers, RoomState, TableView } from './types';
@@ -56,7 +55,7 @@ function listen(code: string, path: string, onData: (val: unknown) => void, wait
   let stop: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const attach = (pause: number) => {
-    stop = onValue(live(path), (snap) => { if (openCode === code) onData(snap.val()); }, () => {
+    stop = follow(path, (value) => { if (openCode === code) onData(value); }, () => {
       stop = null;
       if (openCode !== code) return;
       void refresh();

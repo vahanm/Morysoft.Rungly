@@ -1,12 +1,13 @@
 import { t, type Key } from '../core/messages';
-import { back } from '../core/router';
+import { ONLINE } from '../core/native';
+import { back, go } from '../core/router';
 import { Icon } from './common';
 
 // Credits follow docs/credits.md; keep the two in step.
 const credits: [Key, Key][] = [
   ['creditArt', 'creditArtBy'],
   ['creditFonts', 'creditFontsBy'],
-  ['creditCode', 'creditCodeBy'],
+  ['creditCode', ONLINE ? 'creditCodeBy' : 'creditCodeOffline'],
   ['creditSounds', 'creditSoundsBy'],
 ];
 
@@ -30,7 +31,8 @@ export function About() {
         ))}
       </div>
       <div class="group">
-        <a class="menu-row split" href="./licenses.txt" target="_blank" rel="noopener"><span>{t('licences')}</span><Icon name="next" /></a>
+        {ONLINE ? <a class="menu-row split" href="./licenses.txt" target="_blank" rel="noopener"><span>{t('licences')}</span><Icon name="next" /></a>
+          : <button type="button" class="menu-row split" onClick={() => go('#/licences')}><span>{t('licences')}</span><Icon name="next" /></button>}
         <a class="menu-row split" href={`mailto:support@mory-soft.com?subject=${encodeURIComponent(`Rungly ${__APP_VERSION__}: `)}`}>
           <span>support@mory-soft.com</span><Icon name="next" />
         </a>

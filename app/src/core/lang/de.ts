@@ -3,6 +3,21 @@ import type { Messages } from './en.ts';
 
 export const de: Messages = {
   appName: "Rungly",
+
+  // The store build without online play (docs/android-store.md)
+  backHome: "Zum Start",
+  homeContinue: "Weiterspielen",
+  homeNew: "Neues Spiel",
+  homeHow: "Neu hier? So wird gespielt",
+  homeBotsSub: "1 bis 3 Bots, leicht bis schwer",
+  homeTwoSub: "Ein Bildschirm für zwei, Reihen offen",
+  homeNoInternet: "Ohne Internet und ohne Konto.",
+  homeSaved: "Spiele werden auf diesem Gerät gespeichert.",
+  creditCodeOffline: "Preact, Capacitor (MIT)",
+  rulesMatchDevice: "Es wird weitergespielt, bis die Summe von jemandem das gewählte Ziel erreicht (200, 500 oder 1000). Die höchste Summe auf oder über dem Ziel gewinnt die Partie. Auch eine einzelne Runde ist möglich.",
+  rulesPowerfulTitleDuo: "Mit Kräften: zu zweit an diesem Gerät",
+  rulesPowerfulDuo: "Im Spiel zu zweit könnt ihr den Modus mit Kräften wählen, dann kommen 2 Joker in den Stapel. Ein Joker in deiner Reihe zählt als die Zahl, die zwischen seine Nachbarn passt, und setzt eine Folge aufeinanderfolgender Zahlen fort: 19, 20, Joker, 22 ist eine Folge von 4.",
+  rulesPowerupsDuo: "Vor jeder Runde bekommen beide Kraftpunkte für Kräfte, die nur in dieser Runde gelten: 5, 10, 15 oder 20, wie ihr wählt. Spicken (2) zeigt die ganze Runde die oberste Karte des Stapels und wirkt nur, wenn ihr es beide kauft; Zweiter Zug (5) lässt dich eine gezogene Karte ablegen und neu ziehen, einmal pro Zug; Reihe mischen (1) und Reihe neu geben (1) gehen vor deinem ersten Zug; Tausch (3) und Vom Ablagestapel (3, eine der 3 Karten unter der obersten) sind je ein Zug. Letzte Chance (3): Ist eine Reihe geordnet, zieht, wer sie besitzt, je Chance einmal weiter; die beste geordnete Reihe gewinnt.",
   loading: "Wird geladen…",
   back: "Zurück",
   close: "Schließen",
@@ -205,11 +220,6 @@ export const de: Messages = {
   duoPeekMissing: "{name} hat kein Spicken",
   duoReadyDeal: "Bereit zum Austeilen",
   myResult: "Mein Ergebnis",
-  duoShift: "Tippe auf zwei deiner Zeilen",
-  duoPile: "Tippe auf eine Karte, dann auf eine Zeile",
-  duoPileFor: "{a} für {b}",
-  duoAgain: "Neu ziehen",
-  duoAgainNote: "Die {n} kommt auf die Ablage",
   duoBeat: "{name} hat {n}: überbiete das",
   duoKeep: "Du hast {n}: weiter oder Schluss?",
 

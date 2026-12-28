@@ -3,6 +3,21 @@ import type { Messages } from './en.ts';
 
 export const it: Messages = {
   appName: "Rungly",
+
+  // The store build without online play (docs/android-store.md)
+  backHome: "Torna all'inizio",
+  homeContinue: "Continua",
+  homeNew: "Nuova partita",
+  homeHow: "Prima volta? Come si gioca",
+  homeBotsSub: "Da 1 a 3 bot, da facile a difficile",
+  homeTwoSub: "Uno schermo per due, file scoperte",
+  homeNoInternet: "Senza internet e senza account.",
+  homeSaved: "Le partite restano salvate su questo dispositivo.",
+  creditCodeOffline: "Preact, Capacitor (MIT)",
+  rulesMatchDevice: "Le mani continuano finché il totale di qualcuno raggiunge l'obiettivo scelto (200, 500 o 1000). Vince la partita il totale più alto pari o superiore all'obiettivo. Si può giocare anche una sola mano.",
+  rulesPowerfulTitleDuo: "Con poteri: in due su questo dispositivo",
+  rulesPowerfulDuo: "In una partita per due potete scegliere la modalità con poteri, che aggiunge 2 jolly al mazzo. Un jolly nella tua fila vale il numero che sta tra i suoi vicini e continua una serie di numeri consecutivi: 19, 20, jolly, 22 è una serie di 4.",
+  rulesPowerupsDuo: "Prima di ogni mano i due giocatori ricevono punti potere da spendere in poteri, validi solo per quella mano: 5, 10, 15 o 20, come scegliete. Sbirciata (2) mostra la carta in cima al mazzo per tutta la mano e funziona solo se la comprate entrambi; Seconda pesca (5) ti fa scartare la carta pescata e pescarne un'altra, una volta per turno; Mescola la mia fila (1) e Ridistribuisci la fila (1) valgono prima della tua prima mossa; Scambio (3) e Dagli scarti (3, una delle 3 carte sotto la cima) sono un turno ciascuno. Ultima occasione (3): quando una fila è in ordine, chi la possiede gioca un turno in più per ciascuna; vince la fila in ordine migliore.",
   loading: "Caricamento…",
   back: "Indietro",
   close: "Chiudi",
@@ -205,11 +220,6 @@ export const it: Messages = {
   duoPeekMissing: "{name} non ha Sbirciata",
   duoReadyDeal: "Pronto a giocare",
   myResult: "Il mio risultato",
-  duoShift: "Tocca due delle tue righe",
-  duoPile: "Tocca una carta, poi una tua riga",
-  duoPileFor: "{a} per {b}",
-  duoAgain: "Pesca ancora",
-  duoAgainNote: "Il {n} va negli scarti",
   duoBeat: "{name} ha {n}: fai di più",
   duoKeep: "Hai {n}: continui o ti fermi?",
 

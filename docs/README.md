@@ -7,6 +7,7 @@
 | [backend.md](backend.md) | Backend v2 (on the test site): MariaDB tables, Firebase live layout and rules, API, move flow |
 | [push.md](push.md) | Push notifications with FCM: design, server and app, on the test site (web and the Android build) |
 | [android-offline.md](android-offline.md) | The Android test build with the whole app inside: how it works, build, what a store release needs |
+| [android-store.md](android-store.md) | The store app without online play: how the online code is left out, build, what a release needs |
 | [design.md](design.md) | Look as built: theme tokens, fonts, screens, components |
 | [decisions.md](decisions.md) | Dated decisions with reasons |
 | [planned.md](planned.md) | Not built yet: moving to the studio rules, fixes, ideas |

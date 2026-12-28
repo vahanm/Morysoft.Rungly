@@ -5,6 +5,8 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-28 | Two on this device: powerups are used through the same sheets as in the rooms, not on the table itself; in the shop a second tap on Peek or Second draw removes it | active | The user's request after trying the test APK: it should work like the normal mode |
+| 2026-12-28 | The first store version has no online play: bots and two on one device only, no account, nothing sent. A separate build of the same code (`android-store/`, id `com.morysoft.rungly`, [android-store.md](android-store.md)); the web game keeps online play. Powerful with bots is left for later | active | The user's request: publish now and avoid regional legal questions about accounts, player-written names and data |
 | 2026-12-27 | Two on this device gets Powerful: no Look and no Take a card; Peek costs 2 instead of 4 and only counts when both players buy it | active | The user's request; open racks make Look pointless, and a face-up deck card helps both players |
 | 2026-12-27 | Two on this device: two players share one device with open racks (Classic rules, offline, no account, one saved game beside the bot game). They sit face to face or side by side; on wide screens face to face puts the racks next to each other, each turned to its player | active | The user's request and approval of the Gameplay canvas row "Two on this device, open racks" |
 | 2026-12-23 | The Android build with the whole app inside becomes a studio standard beside the TWA; new projects choose | active | The user's request; `Morysoft.Studio/docs/web/android-offline.md` |

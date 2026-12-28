@@ -3,6 +3,9 @@
 // Native features come from Capacitor's plugins, reached through the bridge the APK injects (window.Capacitor), so the
 // web build has no Capacitor code at all.
 export const NATIVE = import.meta.env.VITE_NATIVE === '1';
+/** False in the store build without online play (docs/android-store.md): no accounts, rooms or push; vite.config.ts leaves
+ *  the online modules out. */
+export const ONLINE = import.meta.env.VITE_ONLINE !== '0';
 /** Native push is built in only when the APK has its Firebase file (build.ps1 sets VITE_PUSH). */
 export const NATIVE_PUSH = NATIVE && import.meta.env.VITE_PUSH === '1';
 

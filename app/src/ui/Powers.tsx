@@ -1,6 +1,7 @@
 // Powerful mode (Gameplay canvas, "Powerful mode" and "a dialog for every powerup"): the shop before a round, the
 // powerup bar under the rack, and a sheet for every powerup, which asks before it is used. The server checks every use
-// (rules.php); these only ask.
+// (rules.php); these only ask. The sheets named ...View only take what they show, so two players on one device use the
+// same ones (Duo.tsx).
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -212,21 +213,25 @@ function Offer({ icon, text, button, onGo }: { icon: IconName; text: string; but
   );
 }
 
-const usesOne = (k: PowerKey) => t('usesOne', { n: left(k), name: name(k) });
+const usesOne = (k: PowerKey, n: number) => t('usesOne', { n, name: name(k) });
 
 /** Shuffle my rack, Redeal my rack and Second draw: one confirm sheet, my rack (or the drawn card) as it is now. */
 export function ConfirmSheet({ kind, round, code, drawn }: { kind: 'shuffle' | 'redeal' | 'second'; round: RoundView; code: string; drawn: number | null }) {
   const my = hand.value;
   if (!my) return null;
   const go = () => { closeSheet(); void act(() => play.move(code, round.move_no, { type: kind === 'second' ? 'redraw' : kind })); };
+  return <ConfirmView kind={kind} cards={my.cards} deckSize={round.deck_size} held={left(kind)} drawn={drawn} onOk={go} />;
+}
+
+export function ConfirmView({ kind, cards, deckSize, held, drawn, onOk }: { kind: 'shuffle' | 'redeal' | 'second'; cards: number[]; deckSize: number; held: number; drawn: number | null; onOk: () => void }) {
   const title = kind === 'second' ? t('confirmSecond', { n: drawn !== null && drawn > 100 ? t('joker') : drawn ?? '' }) : t(kind === 'shuffle' ? 'confirmShuffle' : 'confirmRedeal');
   return (
     <Sheet title={title} icon={ICONS[kind]} price={POWERS[kind]} class="power-sheet">
       <p class="muted" style={{ margin: 0 }}>{t(kind === 'shuffle' ? 'confirmShuffleLead' : kind === 'redeal' ? 'confirmRedealLead' : 'confirmSecondLead')}</p>
       {kind === 'second' && drawn !== null
         ? <div class="drawn-show"><CardFace value={drawn} look="new" /></div>
-        : <Rack cards={my.cards} deckSize={round.deck_size} powerful />}
-      <Foot note={kind === 'second' ? t('secondNote') : `${usesOne(kind)} ${t('beforeFirst')}`} ok={name(kind)} onOk={go} />
+        : <Rack cards={cards} deckSize={deckSize} powerful />}
+      <Foot note={kind === 'second' ? t('secondNote') : `${usesOne(kind, held)} ${t('beforeFirst')}`} ok={name(kind)} onOk={onOk} />
     </Sheet>
   );
 }
@@ -239,6 +244,10 @@ export function GiveUpSheet({ round, code, me }: { round: RoundView; code: strin
   const mine = round.players[me]?.in_order !== undefined;
   const best = bestInOrder(round, me);
   const go = () => { closeSheet(); void act(() => play.move(code, round.move_no, { type: 'give_up' })); };
+  return <GiveUpView mine={mine} left={left} best={best} onOk={go} />;
+}
+
+export function GiveUpView({ mine, left, best, onOk }: { mine: boolean; left: number; best: { name: string; score: number } | null; onOk: () => void }) {
   return (
     <Sheet title={t(mine ? 'stopAsk' : 'giveUpAsk')} icon="last" class="power-sheet">
       <p style={{ margin: 0, lineHeight: 1.45 }}>
@@ -247,7 +256,7 @@ export function GiveUpSheet({ round, code, me }: { round: RoundView; code: strin
       </p>
       <div style={{ display: 'flex', gap: '10px' }}>
         <button type="button" class="btn ghost" style={{ flex: 1 }} onClick={closeSheet}>{t('keepPlaying')}</button>
-        <button type="button" class={'btn ' + (mine ? 'primary' : 'danger')} style={{ flex: 1.4 }} disabled={busy.value} onClick={go}>{t(mine ? 'stopHere' : 'giveUp')}</button>
+        <button type="button" class={'btn ' + (mine ? 'primary' : 'danger')} style={{ flex: 1.4 }} disabled={busy.value} onClick={onOk}>{t(mine ? 'stopHere' : 'giveUp')}</button>
       </div>
     </Sheet>
   );
@@ -266,17 +275,20 @@ export function bestInOrder(round: RoundView, me: string): { uid: string; name: 
 /** Shift: tap rows to select them (a second tap unselects, a third row starts again from it), then swap. */
 export function ShiftSheet({ round }: { round: RoundView }) {
   const my = hand.value;
-  const [rows, setRows] = useState<number[]>([]);
   if (!my) return null;
+  return <ShiftView cards={my.cards} deckSize={round.deck_size} held={left('shift')} onOk={(slot, slot2) => { closeSheet(); powerMove.value = { type: 'shift', slot, slot2 }; }} />;
+}
+
+export function ShiftView({ cards, deckSize, held, onOk }: { cards: number[]; deckSize: number; held: number; onOk: (slot: number, slot2: number) => void }) {
+  const [rows, setRows] = useState<number[]>([]);
   const tap = (slot: number) => setRows((r) => (r.includes(slot) ? r.filter((x) => x !== slot) : r.length >= 2 ? [slot] : [...r, slot]));
-  const shown = (i: number) => { const c = my.cards[i]!; return c > 100 ? t('joker') : String(c); };
-  const go = () => { const [a, b] = rows as [number, number]; closeSheet(); powerMove.value = { type: 'shift', slot: a, slot2: b }; };
+  const shown = (i: number) => { const c = cards[i]!; return c > 100 ? t('joker') : String(c); };
   return (
     <Sheet title={name('shift')} icon="shift" price={POWERS.shift} class="power-sheet">
       <p class="muted" style={{ margin: 0 }}>{t('shiftLead')}</p>
-      <Rack cards={my.cards} deckSize={round.deck_size} powerful selected={rows} onSlot={tap} />
-      <Foot note={`${usesOne('shift')} ${t('yourTurnEnds')}`} ready={rows.length === 2}
-        ok={rows.length === 2 ? t('shiftSwap', { a: shown(rows[0]!), b: shown(rows[1]!) }) : name('shift')} onOk={go} />
+      <Rack cards={cards} deckSize={deckSize} powerful selected={rows} onSlot={tap} />
+      <Foot note={`${usesOne('shift', held)} ${t('yourTurnEnds')}`} ready={rows.length === 2}
+        ok={rows.length === 2 ? t('shiftSwap', { a: shown(rows[0]!), b: shown(rows[1]!) }) : name('shift')} onOk={() => onOk(rows[0]!, rows[1]!)} />
     </Sheet>
   );
 }
@@ -285,13 +297,15 @@ export function ShiftSheet({ round }: { round: RoundView }) {
  *  then the row of my rack it goes to. */
 export function PileSheet({ round }: { round: RoundView }) {
   const my = hand.value;
-  const pile = pileCards(round);
+  if (!my) return null;
+  return <PileView cards={my.cards} deckSize={round.deck_size} pile={pileCards(round)} onOk={(index, slot) => { closeSheet(); powerMove.value = { type: 'pile', index, slot }; }} />;
+}
+
+export function PileView({ cards, deckSize, pile, onOk }: { cards: number[]; deckSize: number; /** Top first. */ pile: number[]; onOk: (index: number, slot: number) => void }) {
   const [index, setIndex] = useState<number | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
-  if (!my) return null;
   const nth: Key[] = ['pile2', 'pile3', 'pile4'];
   const num = (c: number) => (c > 100 ? t('joker') : String(c));
-  const go = () => { closeSheet(); powerMove.value = { type: 'pile', index: index!, slot: slot! }; };
   return (
     <Sheet title={name('pile')} icon="pile" price={POWERS.pile} class="power-sheet">
       <p class="muted" style={{ margin: 0 }}>{t('pileLead', { n: PILE_REACH })}</p>
@@ -309,9 +323,9 @@ export function PileSheet({ round }: { round: RoundView }) {
           </li>
         ))}
       </ol>
-      <Rack cards={my.cards} deckSize={round.deck_size} powerful selected={slot} onSlot={setSlot} />
-      <Foot note={slot !== null ? t('pileGoes', { n: num(my.cards[slot]!) }) : t('yourTurnEnds')} ready={index !== null && slot !== null}
-        ok={index !== null && slot !== null ? t('pilePut', { n: num(pile[index]!), slot: slot + 1 }) : name('pile')} onOk={go} />
+      <Rack cards={cards} deckSize={deckSize} powerful selected={slot} onSlot={setSlot} />
+      <Foot note={slot !== null ? t('pileGoes', { n: num(cards[slot]!) }) : t('yourTurnEnds')} ready={index !== null && slot !== null}
+        ok={index !== null && slot !== null ? t('pilePut', { n: num(pile[index]!), slot: slot + 1 }) : name('pile')} onOk={() => onOk(index!, slot!)} />
     </Sheet>
   );
 }
@@ -365,7 +379,7 @@ export function LookSheet({ tbl, round, me, drawn }: { tbl: TableView; round: Ro
     return (
       <Sheet title={name('look')} icon="look" price={POWERS.look} class="power-sheet">
         <p class="muted" style={{ margin: 0 }}>{t('lookAsk')}</p>
-        <Foot note={usesOne('look')} ok={t('lookNow')} onOk={() => void fetchLook(tbl.room.code, round)} />
+        <Foot note={usesOne('look', left('look'))} ok={t('lookNow')} onOk={() => void fetchLook(tbl.room.code, round)} />
       </Sheet>
     );
   }

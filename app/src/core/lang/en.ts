@@ -1,6 +1,21 @@
 // English defines the keys; every other language has every key (tests/i18n.test.ts checks it).
 export const en = {
   appName: 'Rungly',
+
+  // The store build without online play (docs/android-store.md)
+  backHome: "Back to start",
+  homeContinue: "Continue",
+  homeNew: "New game",
+  homeHow: "New here? How to play",
+  homeBotsSub: "1 to 3 bots, easy to hard",
+  homeTwoSub: "Share the screen, both racks open",
+  homeNoInternet: "No internet or account needed.",
+  homeSaved: "Games are saved on this device.",
+  creditCodeOffline: "Preact, Capacitor (MIT)",
+  rulesMatchDevice: "Rounds go on until someone's total reaches the target you chose (200, 500 or 1000). The highest total at or above it wins the match. You can also play a single round.",
+  rulesPowerfulTitleDuo: "Powerful: two on this device",
+  rulesPowerfulDuo: "In a game for two you can choose Powerful, which adds 2 Jokers to the deck. A Joker in your rack counts as whatever number fits between its neighbours, and it carries a run of next numbers: 19, 20, Joker, 22 is a run of 4.",
+  rulesPowerupsDuo: "Before each round both players get power points to spend on powerups, which work for that round only: 5, 10, 15 or 20, as you choose. Peek (2) shows the top card of the deck all round, and works only if you both buy it; Second draw (5) lets you discard a drawn card and draw again, once a turn; Shuffle my rack (1) and Redeal my rack (1) work before your first move; Shift (3) and From the discards (3, one of the 3 cards under the top) are each one turn. Last chance (3): when a rack is in order, a player holding it plays on, one turn for each; the best rack in order wins.",
   loading: 'Loading…',
   back: 'Back',
   close: 'Close',
@@ -203,11 +218,6 @@ export const en = {
   duoPeekMissing: "{name} has no Peek",
   duoReadyDeal: "Ready to deal",
   myResult: "My result",
-  duoShift: "Tap two of your rows",
-  duoPile: "Tap a card, then one of your rows",
-  duoPileFor: "{a} for {b}",
-  duoAgain: "Draw again",
-  duoAgainNote: "The {n} goes on the pile",
   duoBeat: "{name} has {n}: beat it",
   duoKeep: "You have {n}: play on or stop",
 

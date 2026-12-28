@@ -1,4 +1,4 @@
-import { webBase } from '../core/native';
+import { ONLINE, webBase } from '../core/native';
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, prettyCode } from '../core/api';
@@ -13,7 +13,7 @@ import { cardHidden, hideCard, pushState, turnOn } from '../core/push';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
-import { Avatar, ErrorBox, Icon, RMark, Sheet, Star } from './common';
+import { Avatar, BACK_HOME, ErrorBox, Icon, RMark, Sheet, Star } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
 import { bestInOrder, ConfirmSheet, GiveUpSheet, ICONS, isPowerful, LookSheet, name as powerName, roomOn, roomPoints, PileSheet, PowerBar, powerMove, ShiftSheet, ShopButton, ShopSheet, TakeSheet, type PowerMove } from './Powers';
 import { QrCode } from './Qr';
@@ -38,7 +38,7 @@ export function Room({ code }: { code: string }) {
       <main class="screen center">
         <p class="muted">{t('botsNote')}</p>
         <PlayWithBots primary />
-        <button type="button" class="btn ghost" onClick={() => replace('#/')}>{t('backToRooms')}</button>
+        <button type="button" class="btn ghost" onClick={() => replace('#/')}>{t(BACK_HOME)}</button>
       </main>
     );
   }
@@ -46,7 +46,7 @@ export function Room({ code }: { code: string }) {
     return (
       <main class="screen center">
         <ErrorBox reason={roomError.value} />
-        <button type="button" class="btn" onClick={() => replace('#/')}>{t('backToRooms')}</button>
+        <button type="button" class="btn" onClick={() => replace('#/')}>{t(BACK_HOME)}</button>
       </main>
     );
   }
@@ -71,13 +71,13 @@ export function Room({ code }: { code: string }) {
         )}
         {tbl.match && <button type="button" class="icon-btn" aria-label={t('scores')} onClick={() => { void refresh(); openSheet('scores'); }}><Icon name="chart" /></button>}
       </header>
-      {round === null ? <Lobby tbl={tbl} me={me} />
+      {round === null ? ONLINE && <Lobby tbl={tbl} me={me} />
         : round.status === 'playing' ? <Table tbl={tbl} round={round} me={me} />
         : <RoundOver tbl={tbl} round={round} me={me} />}
       {notice.value && <div class="toast" role="status">{notice.value === 'stale_move' ? t('moveTooLate') : errorText(notice.value)}</div>}
       {sheet.value === 'scores' && <ScoresSheet tbl={tbl} me={me} />}
       {sheet.value === 'every-rack' && round && <EveryRackSheet tbl={tbl} round={round} me={me} />}
-      {sheet.value === 'leave' && <LeaveSheet code={tbl.room.code} />}
+      {ONLINE && sheet.value === 'leave' && <LeaveSheet code={tbl.room.code} />}
       {sheet.value === 'end-game' && <EndGameSheet />}
       {sheet.value === 'shop' && isPowerful(tbl) && <ShopSheet tbl={tbl} />}
       {sheet.value === 'pile' && round && <PileSheet round={round} />}
@@ -438,7 +438,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
         </div>
       )}
       <div ref={rackRef} class="rack-area">
-        {code !== OFFLINE && inRound && !myTurn && round.move_no > 0 && pushState.value === 'off' && !cardHidden.value && <PushCard />}
+        {ONLINE && code !== OFFLINE && inRound && !myTurn && round.move_no > 0 && pushState.value === 'off' && !cardHidden.value && <PushCard />}
         {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
         {now && (
           <p class="now-line">
@@ -543,7 +543,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         {organizer
           ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => play.deal(tbl.room.code))}>{t('newMatch')}</button>
           : <p class="note" style={{ textAlign: 'center' }}>{t('waitingNewMatch')}</p>}
-        <button type="button" class="btn ghost" onClick={() => go('#/')}>{t('backToRooms')}</button>
+        <button type="button" class="btn ghost" onClick={() => go('#/')}>{t(BACK_HOME)}</button>
       </>
     );
   }

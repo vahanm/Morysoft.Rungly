@@ -1,4 +1,5 @@
 import { t } from '../core/messages';
+import { ONLINE } from '../core/native';
 import { back } from '../core/router';
 import { Icon } from './common';
 
@@ -21,8 +22,8 @@ export function Rules() {
       {part(t('rulesTurnTitle'), t('rulesTurn'), t('rulesDeck'))}
       {part(t('rulesEndTitle'), t('rulesEnd'))}
       {part(t('rulesScoreTitle'), t('rulesScore'))}
-      {part(t('rulesMatchTitle'), t('rulesMatch'))}
-      {part(t('rulesPowerfulTitle'), t('rulesPowerful'), t('rulesPowerups'), t('rulesPowerScore'))}
+      {part(t('rulesMatchTitle'), t(ONLINE ? 'rulesMatch' : 'rulesMatchDevice'))}
+      {part(t(ONLINE ? 'rulesPowerfulTitle' : 'rulesPowerfulTitleDuo'), t(ONLINE ? 'rulesPowerful' : 'rulesPowerfulDuo'), t(ONLINE ? 'rulesPowerups' : 'rulesPowerupsDuo'), t('rulesPowerScore'))}
     </main>
   );
 }

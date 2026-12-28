@@ -20,6 +20,8 @@ New app (`app/`): Preact, @preact/signals (MIT); Vite, @preact/preset-vite (MIT)
 @fontsource/inter, @fontsource/outfit (SIL OFL 1.1); qrcode-generator 1.5 by Kazuhiko Arase (MIT) for the lobby QR code.
 Android build (`android-offline/`): Capacitor core, CLI, Android, App and Push Notifications (MIT); AndroidX and Firebase
 Cloud Messaging (Apache-2.0).
+Store app (`android-store/`): Capacitor core, CLI, Android and App (MIT); AndroidX (Apache-2.0); no Firebase, no
+qrcode-generator.
 Game sounds are tones made in code (Web Audio), not recordings. The build writes `licenses.txt` (About, "Open-source
 licences") from the licence files of every package it bundles.
 
@@ -32,4 +34,6 @@ Firebase (Auth, Realtime Database, Hosting, Analytics); api.qrserver.com (QR cod
   were written by an AI agent; the privacy text is a draft for the test build, to be approved by the user.
 - 2026-12-14: the Russian, Armenian, Spanish, Italian and German texts of the new app (`app/src/core/lang/`) were
   translated by an AI agent from the English; drafts until the user (or a native speaker) reviews them.
+- 2026-12-28: the store app's new texts in six languages and its privacy policy (`app/offline-build/privacy.html`) were
+  written by an AI agent; drafts until the user reviews them.
 - Earlier code: some commits may be AI-assisted (`.gemini/` notes exist); not recorded per change.
